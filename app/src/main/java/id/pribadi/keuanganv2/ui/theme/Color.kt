@@ -27,6 +27,8 @@ object FinanceColors {
 
     val Negative = Color(0xFFFF9087)
     val NegativeSoft = Color(0xFF3D2527)
+    val IncomeDark = Color(0xFF465F28)
+    val ExpenseDark = Color(0xFF494379)
 
     val Lavender = Color(0xFFAAA2FF)
     val LavenderSoft = Color(0xFF27243E)

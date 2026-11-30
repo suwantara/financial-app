@@ -1,6 +1,8 @@
 package id.pribadi.keuanganv2.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.ColumnInfo
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -23,6 +25,12 @@ interface CategoryDao {
     @Query("SELECT * FROM categories ORDER BY name COLLATE NOCASE")
     fun observeAll(): Flow<List<CategoryEntity>>
 
+    @Query("SELECT * FROM categories WHERE type = :type ORDER BY name COLLATE NOCASE")
+    fun observeByType(type: String): Flow<List<CategoryEntity>>
+
+    @Query("SELECT * FROM categories WHERE id = :id")
+    suspend fun getById(id: String): CategoryEntity?
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(category: CategoryEntity)
 
@@ -32,6 +40,18 @@ interface CategoryDao {
 
 @Dao
 interface TransactionDao {
+    /** Transaksi satu bulan, terbaru dulu, dengan nama kategorinya. */
+    @Query(
+        """
+        SELECT t.*, c.name AS category_name
+        FROM transactions t
+        LEFT JOIN categories c ON c.id = t.category_id
+        WHERE t.occurred_at >= :from AND t.occurred_at < :to
+        ORDER BY t.occurred_at DESC, t.created_at DESC
+        """,
+    )
+    fun observeMonthTransactions(from: String, to: String): Flow<List<TransactionWithCategory>>
+
     /** Pola CASE + SUM sama dengan getMonthlySummary di repository React Native. */
     @Query(
         """
@@ -50,6 +70,12 @@ interface TransactionDao {
     @Query("SELECT COUNT(*) FROM transactions")
     suspend fun count(): Int
 }
+
+/** Baris join transaksi + nama kategori untuk tampilan daftar. */
+data class TransactionWithCategory(
+    @Embedded val transaction: TransactionEntity,
+    @ColumnInfo(name = "category_name") val categoryName: String?,
+)
 
 @Dao
 interface SubscriptionDao {

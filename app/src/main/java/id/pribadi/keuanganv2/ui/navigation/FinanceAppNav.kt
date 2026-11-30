@@ -2,6 +2,7 @@ package id.pribadi.keuanganv2.ui.navigation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
@@ -10,6 +11,7 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Wallet
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -20,14 +22,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import id.pribadi.keuanganv2.ui.screens.AnalyticsScreen
-import id.pribadi.keuanganv2.ui.screens.HomeScreen
 import id.pribadi.keuanganv2.ui.screens.SubscriptionsScreen
 import id.pribadi.keuanganv2.ui.screens.WalletScreen
+import id.pribadi.keuanganv2.ui.theme.FinanceColors
+import id.pribadi.keuanganv2.ui.home.HomeScreen
+import id.pribadi.keuanganv2.ui.transaction.TransactionFormScreen
+import id.pribadi.keuanganv2.ui.transaction.TransactionFormViewModel
 
 private data class TabDestination(
     val route: String,
@@ -74,13 +81,53 @@ fun FinanceApp() {
                 }
             }
         },
+        floatingActionButton = {
+            // FAB hanya di Beranda; form transaksi dibuka dengan jenis bawaan.
+            if (currentRoute == "home") {
+                FloatingActionButton(
+                    onClick = { navController.navigate("transaction/new?type=expense") },
+                    containerColor = FinanceColors.Accent,
+                    contentColor = FinanceColors.OnAccent,
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = "Catat transaksi",
+                    )
+                }
+            }
+        },
     ) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = "home",
             modifier = Modifier.padding(innerPadding),
         ) {
-            composable("home") { HomeScreen() }
+            composable("home") {
+                HomeScreen(
+                    onAddTransaction = { type -> navController.navigate("transaction/new?type=$type") },
+                )
+            }
+            composable(
+                route = "transaction/new?type={type}",
+                arguments = listOf(
+                    navArgument("type") {
+                        type = NavType.StringType
+                        defaultValue = "expense"
+                    },
+                ),
+            ) { entry ->
+                val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
+                        as id.pribadi.keuanganv2.KeuanganApplication
+                val fixedType = entry.arguments?.getString("type")
+                TransactionFormScreen(
+                    fixedType = fixedType,
+                    onSaved = { navController.popBackStack() },
+                    viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                        factory = TransactionFormViewModel.factory(app, onSaved = { navController.popBackStack() }),
+                    ),
+                )
+            }
             composable("analytics") { AnalyticsScreen() }
             composable("subscriptions") { SubscriptionsScreen() }
             composable("wallet") { WalletScreen() }

@@ -1,0 +1,137 @@
+package id.pribadi.keuanganv2.util
+
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+import kotlin.math.abs
+
+private val idLocale = Locale("id", "ID")
+private val groupedFormat = java.text.NumberFormat.getIntegerInstance(idLocale)
+private val dayGroupFormatter = DateTimeFormatter.ofPattern("EEEE, d MMM", idLocale)
+private val dateDisplayFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", idLocale)
+private val monthFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", idLocale)
+private val todayLineFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", idLocale)
+
+/** "Rp 25.000" */
+fun formatRupiah(amountRupiah: Long): String = "Rp " + groupedFormat.format(amountRupiah)
+
+/** Versi ringkas untuk ruang sempit: Rp2,5 jt / Rp850 rb. */
+fun formatRupiahCompact(amountRupiah: Long): String {
+    val sign = if (amountRupiah < 0) "-" else ""
+    val value = abs(amountRupiah)
+    fun scaled(divisor: Double): String {
+        val scaled = value / divisor
+        return if (scaled == scaled.toLong().toDouble()) {
+            scaled.toLong().toString()
+        } else {
+            String.format(idLocale, "%.1f", scaled)
+        }
+    }
+    return when {
+        value >= 1_000_000_000L -> "${sign}Rp${scaled(1_000_000_000.0)} M"
+        value >= 1_000_000L -> "${sign}Rp${scaled(1_000_000.0)} jt"
+        value >= 10_000L -> "${sign}Rp${scaled(1_000.0)} rb"
+        else -> "${sign}${formatRupiah(value)}"
+    }
+}
+
+/**
+ * Mem-parsing input nominal: terima digit polos atau kelompok bertitik,
+ * koma, atau spasi. Null kalau bukan angka positif.
+ */
+fun parseRupiahInput(value: String): Long? {
+    val normalized = value.trim()
+        .replace(Regex("^rp\\.?\\s*", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("\\s+"), " ")
+    if (normalized.isEmpty()) return null
+
+    val digits: String
+    if (Regex("^\\d+$").matches(normalized)) {
+        digits = normalized
+    } else {
+        if (!Regex("^(\\d{1,3})([., ])(\\d{3})(?:\\2\\d{3})*$").matches(normalized)) return null
+        digits = normalized.replace(Regex("[., ]"), "")
+    }
+
+    val amount = digits.toLongOrNull() ?: return null
+    return if (amount > 0) amount else null
+}
+
+/** Mask nominal saat mengetik: "2500000" menjadi "2.500.000". */
+fun formatAmountInput(value: String): String {
+    val digits = value.filter { it.isDigit() }
+    if (digits.isEmpty()) return ""
+    val amount = digits.toLongOrNull() ?: return value
+    return groupedFormat.format(amount)
+}
+
+/** Mask tanggal saat mengetik: "01012026" menjadi "01/01/2026". */
+fun formatDateTyping(value: String): String {
+    val digits = value.filter { it.isDigit() }.take(8)
+    val parts = mutableListOf(digits.take(2))
+    if (digits.length >= 3) parts.add(digits.substring(2, 4))
+    if (digits.length >= 5) parts.add(digits.substring(4))
+    return parts.joinToString("/")
+}
+
+/** "01/01/2026" (atau "1/1/2026") menjadi "2026-01-01"; null jika tidak valid. */
+fun parseDateInput(value: String): String? {
+    val match = Regex("^(\\d{1,2})/(\\d{1,2})/(\\d{4})$").find(value.trim()) ?: return null
+    return try {
+        LocalDate.of(match.groupValues[3].toInt(), match.groupValues[2].toInt(), match.groupValues[1].toInt())
+            .toString()
+    } catch (_: Exception) {
+        null
+    }
+}
+
+/** "2026-01-01" menjadi "01/01/2026" untuk mengisi form. */
+fun formatDateInput(isoDate: String): String {
+    val date = runCatching { LocalDate.parse(isoDate) }.getOrNull() ?: return ""
+    return String.format(idLocale, "%02d/%02d/%04d", date.dayOfMonth, date.monthValue, date.year)
+}
+
+fun todayIsoDate(): String = LocalDate.now().toString()
+
+/** Header kelompok daftar: "Hari ini", "Kemarin", atau "Senin, 24 Nov". */
+fun formatDayGroupLabel(isoDate: String): String {
+    val date = runCatching { LocalDate.parse(isoDate) }.getOrNull() ?: return isoDate
+    val today = LocalDate.now()
+    return when (date) {
+        today -> "Hari ini"
+        today.minusDays(1) -> "Kemarin"
+        else -> date.format(dayGroupFormatter)
+    }
+}
+
+fun formatDateDisplay(isoDate: String): String {
+    val date = runCatching { LocalDate.parse(isoDate) }.getOrNull() ?: return isoDate
+    return date.format(dateDisplayFormatter)
+}
+
+fun formatMonth(year: Int, month: Int): String {
+    return LocalDate.of(year, month, 1).format(monthFormatter)
+}
+
+fun formatTodayLine(): String = LocalDate.now().format(todayLineFormatter)
+
+/** Selisih hari sampai tanggal; positif berarti masih di depan. */
+fun daysUntilDate(isoDate: String): Long {
+    val target = runCatching { LocalDate.parse(isoDate) }.getOrNull() ?: return Long.MAX_VALUE
+    return ChronoUnit.DAYS.between(LocalDate.now(), target)
+}
+
+/** "Desember 2026" dari (tahun, bulan). */
+fun monthLabel(year: Int, month: Int): String = formatMonth(year, month)
+
+/** nowIso(): waktu ISO UTC untuk kolom created_at/updated_at. */
+fun nowIso(): String = LocalDateTime.now().toInstant(ZoneOffset.UTC).toString()
+
+/** createId("transaction"): unik, pola sama dengan aplikasi React Native. */
+fun createId(prefix: String): String {
+    val random = java.util.UUID.randomUUID().toString().replace("-", "").take(8)
+    return "${prefix}_${System.currentTimeMillis().toString(36)}_$random"
+}

@@ -38,14 +38,6 @@ private fun PlaceholderScreen(title: String, caption: String) {
 }
 
 @Composable
-fun HomeScreen() {
-    PlaceholderScreen(
-        title = "Beranda",
-        caption = "Fase 1: kartu saldo, meter anggaran, aksi cepat, transaksi terbaru.",
-    )
-}
-
-@Composable
 fun AnalyticsScreen() {
     PlaceholderScreen(
         title = "Analitik",
