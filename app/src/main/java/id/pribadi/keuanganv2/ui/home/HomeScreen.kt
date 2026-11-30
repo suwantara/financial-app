@@ -58,6 +58,7 @@ import java.time.LocalTime
 @Composable
 fun HomeScreen(
     onAddTransaction: (String) -> Unit,
+    onOpenTransaction: (String) -> Unit,
 ) {
     val viewModel: HomeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = HomeViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
@@ -149,6 +150,7 @@ fun HomeScreen(
             recent = state.recent,
             monthTitle = formatMonth(monthSelection.first, monthSelection.second),
             onAddTransaction = onAddTransaction,
+            onOpenTransaction = onOpenTransaction,
         )
     }
 }
@@ -298,6 +300,7 @@ private fun RecentSection(
     recent: List<TransactionWithCategory>,
     monthTitle: String,
     onAddTransaction: (String) -> Unit,
+    onOpenTransaction: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -365,10 +368,12 @@ private fun RecentSection(
             return
         }
 
-        TransactionGroups(recent)
+        TransactionGroups(
+            recent = recent,
+            onOpenTransaction = onOpenTransaction,
+        )
     }
 }
-
 private data class DayGroup(
     val date: String,
     val label: String,
@@ -405,7 +410,10 @@ private fun groupByDay(transactions: List<TransactionWithCategory>): List<DayGro
 }
 
 @Composable
-private fun TransactionGroups(recent: List<TransactionWithCategory>) {
+private fun TransactionGroups(
+    recent: List<TransactionWithCategory>,
+    onOpenTransaction: (String) -> Unit,
+) {
     val groups = remember(recent) { groupByDay(recent) }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         groups.forEach { group ->
@@ -448,7 +456,10 @@ private fun TransactionGroups(recent: List<TransactionWithCategory>) {
                         .padding(vertical = 8.dp),
                 ) {
                     group.items.forEachIndexed { index, item ->
-                        TransactionRow(item)
+                        TransactionRow(
+                            item = item,
+                            onClick = { onOpenTransaction(item.transaction.id) },
+                        )
                         if (index < group.items.lastIndex) {
                             Box(
                                 modifier = Modifier
@@ -465,11 +476,18 @@ private fun TransactionGroups(recent: List<TransactionWithCategory>) {
 }
 
 @Composable
-private fun TransactionRow(item: TransactionWithCategory) {
+private fun TransactionRow(
+    item: TransactionWithCategory,
+    onClick: () -> Unit,
+) {
     val income = item.transaction.type == TransactionType.INCOME
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(
+                onClick = onClick,
+                onClickLabel = "Buka ${item.transaction.title}",
+            )
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),

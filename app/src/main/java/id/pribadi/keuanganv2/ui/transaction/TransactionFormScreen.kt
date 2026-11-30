@@ -23,9 +23,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -38,6 +40,7 @@ import id.pribadi.keuanganv2.ui.theme.FinanceColors
 @Composable
 fun TransactionFormScreen(
     fixedType: String?,
+    transactionId: String?,
     onSaved: () -> Unit,
     viewModel: TransactionFormViewModel,
 ) {
@@ -48,8 +51,10 @@ fun TransactionFormScreen(
     val date by viewModel.date.collectAsState()
     val note by viewModel.note.collectAsState()
     val error by viewModel.error.collectAsState()
-    val isSaving by viewModel.isSaving.collectAsState()
+    val isBusy by viewModel.isBusy.collectAsState()
+    val editing by viewModel.editing.collectAsState()
     val categories by viewModel.categories.collectAsState()
+    val isEditing = editing != null
 
     Column(
         modifier = Modifier
@@ -60,7 +65,7 @@ fun TransactionFormScreen(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = when (type) {
+                text = if (isEditing) "Detail transaksi" else when (type) {
                     TransactionType.INCOME -> "Catat pemasukan"
                     TransactionType.EXPENSE -> "Catat pengeluaran"
                     else -> "Catat dengan cepat"
@@ -71,13 +76,17 @@ fun TransactionFormScreen(
                 letterSpacing = (-0.3).sp,
             )
             Text(
-                text = "Transaksi tersimpan di perangkat ini.",
+                text = if (isEditing) {
+                    "Ubah informasi atau hapus transaksi ini."
+                } else {
+                    "Transaksi tersimpan di perangkat ini."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
-        if (fixedType == null) {
+        if (!viewModel.isTypeLocked) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -253,7 +262,7 @@ fun TransactionFormScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 12.dp)) {
             OutlinedButton(
                 onClick = onSaved,
-                enabled = !isSaving,
+                enabled = !isBusy,
                 shape = RoundedCornerShape(15.dp),
                 modifier = Modifier.height(48.dp),
             ) {
@@ -261,7 +270,7 @@ fun TransactionFormScreen(
             }
             Button(
                 onClick = viewModel::save,
-                enabled = !isSaving,
+                enabled = !isBusy,
                 shape = RoundedCornerShape(15.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = FinanceColors.Accent,
@@ -269,7 +278,7 @@ fun TransactionFormScreen(
                 ),
                 modifier = Modifier.weight(1f).height(48.dp),
             ) {
-                if (isSaving) {
+                if (isBusy && !isEditing) {
                     CircularProgressIndicator(
                         color = FinanceColors.OnAccent,
                         modifier = Modifier.height(20.dp),
@@ -277,6 +286,46 @@ fun TransactionFormScreen(
                 } else {
                     Text("Simpan transaksi", fontWeight = FontWeight.Bold)
                 }
+            }
+        }
+
+        if (isEditing) {
+            var showDeleteDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            androidx.compose.material3.OutlinedButton(
+                onClick = { showDeleteDialog = true },
+                enabled = !isBusy,
+                shape = RoundedCornerShape(15.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, FinanceColors.NegativeSoft),
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) {
+                Text(
+                    text = "Hapus transaksi",
+                    fontWeight = FontWeight.Bold,
+                    color = FinanceColors.Negative,
+                )
+            }
+
+            if (showDeleteDialog) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { showDeleteDialog = false },
+                    title = { Text("Hapus transaksi?") },
+                    text = {
+                        Text("\u201C${editing?.title}\u201D akan dihapus dari riwayat.")
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showDeleteDialog = false
+                            viewModel.delete()
+                        }) {
+                            Text("Hapus", color = FinanceColors.Negative, fontWeight = FontWeight.Bold)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteDialog = false }) {
+                            Text("Batal")
+                        }
+                    },
+                )
             }
         }
     }

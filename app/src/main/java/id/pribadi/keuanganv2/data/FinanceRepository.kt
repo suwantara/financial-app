@@ -107,6 +107,54 @@ class FinanceRepository(private val database: FinanceDatabase) {
         return null
     }
 
+    suspend fun getTransaction(id: String): TransactionEntity? = transactionDao.getById(id)
+
+    /**
+     * Validasi update, paritas dengan updateTransaction di React Native:
+     * pembayaran langganan tetap harus pengeluaran, kategori wajib cocok.
+     * Mengembalikan pesan error, atau null kalau sukses.
+     */
+    suspend fun updateTransaction(
+        id: String,
+        type: String,
+        amountRupiah: Long,
+        title: String,
+        categoryId: String,
+        occurredAt: String,
+        note: String?,
+    ): String? {
+        val existing = transactionDao.getById(id)
+            ?: return "Transaksi tidak ditemukan."
+        if (existing.subscriptionId != null && type != TransactionType.EXPENSE) {
+            return "Transaksi pembayaran langganan harus berupa pengeluaran."
+        }
+        val category = categoryDao.getById(categoryId)
+            ?: return "Kategori tidak ditemukan."
+        if (category.type != type) {
+            return if (type == TransactionType.INCOME) {
+                "Pilih kategori pemasukan untuk transaksi ini."
+            } else {
+                "Pilih kategori pengeluaran untuk transaksi ini."
+            }
+        }
+        transactionDao.update(
+            existing.copy(
+                type = type,
+                amountRupiah = amountRupiah,
+                title = title.trim(),
+                categoryId = categoryId,
+                occurredAt = occurredAt,
+                note = note?.trim()?.ifEmpty { null },
+                updatedAt = nowIso(),
+            ),
+        )
+        return null
+    }
+
+    suspend fun deleteTransaction(id: String) {
+        transactionDao.delete(id)
+    }
+
     companion object {
         /** (awal bulan terinklusif, akhir bulan eksklusif) dalam ISO date. */
         fun monthRange(year: Int, month: Int): Pair<String, String> {

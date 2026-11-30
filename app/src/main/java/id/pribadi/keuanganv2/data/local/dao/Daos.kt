@@ -6,6 +6,7 @@ import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import androidx.room.Upsert
 import id.pribadi.keuanganv2.data.local.entity.AppSettingEntity
 import id.pribadi.keuanganv2.data.local.entity.AttachmentEntity
@@ -64,8 +65,17 @@ interface TransactionDao {
     )
     fun observeMonthlyTotals(from: String, to: String): Flow<MonthlyTotals>
 
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    suspend fun getById(id: String): TransactionEntity?
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(transaction: TransactionEntity)
+
+    @Update
+    suspend fun update(transaction: TransactionEntity)
+
+    @Query("DELETE FROM transactions WHERE id = :id")
+    suspend fun delete(id: String)
 
     @Query("SELECT COUNT(*) FROM transactions")
     suspend fun count(): Int

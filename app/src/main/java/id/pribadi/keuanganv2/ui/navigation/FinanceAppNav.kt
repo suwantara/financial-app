@@ -82,10 +82,10 @@ fun FinanceApp() {
             }
         },
         floatingActionButton = {
-            // FAB hanya di Beranda; form transaksi dibuka dengan jenis bawaan.
+            // FAB hanya di Beranda; jenis pemasukan/pengeluaran dipilih di form.
             if (currentRoute == "home") {
                 FloatingActionButton(
-                    onClick = { navController.navigate("transaction/new?type=expense") },
+                    onClick = { navController.navigate("transaction/new") },
                     containerColor = FinanceColors.Accent,
                     contentColor = FinanceColors.OnAccent,
                     shape = androidx.compose.foundation.shape.CircleShape,
@@ -106,6 +106,7 @@ fun FinanceApp() {
             composable("home") {
                 HomeScreen(
                     onAddTransaction = { type -> navController.navigate("transaction/new?type=$type") },
+                    onOpenTransaction = { id -> navController.navigate("transaction/$id") },
                 )
             }
             composable(
@@ -122,9 +123,37 @@ fun FinanceApp() {
                 val fixedType = entry.arguments?.getString("type")
                 TransactionFormScreen(
                     fixedType = fixedType,
+                    transactionId = null,
                     onSaved = { navController.popBackStack() },
                     viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
-                        factory = TransactionFormViewModel.factory(app, onSaved = { navController.popBackStack() }),
+                        factory = TransactionFormViewModel.factory(
+                            application = app,
+                            transactionId = null,
+                            fixedType = fixedType,
+                            onSaved = { navController.popBackStack() },
+                        ),
+                    ),
+                )
+            }
+            composable(
+                route = "transaction/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
+                        as id.pribadi.keuanganv2.KeuanganApplication
+                val transactionId = entry.arguments?.getString("id") ?: ""
+                TransactionFormScreen(
+                    fixedType = null,
+                    transactionId = transactionId,
+                    onSaved = { navController.popBackStack() },
+                    viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                        key = transactionId,
+                        factory = TransactionFormViewModel.factory(
+                            application = app,
+                            transactionId = transactionId,
+                            fixedType = null,
+                            onSaved = { navController.popBackStack() },
+                        ),
                     ),
                 )
             }

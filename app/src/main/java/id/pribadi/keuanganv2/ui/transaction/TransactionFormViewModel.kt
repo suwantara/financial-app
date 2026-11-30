@@ -9,6 +9,7 @@ import id.pribadi.keuanganv2.KeuanganApplication
 import id.pribadi.keuanganv2.data.FinanceRepository
 import id.pribadi.keuanganv2.data.TransactionType
 import id.pribadi.keuanganv2.data.local.entity.CategoryEntity
+import id.pribadi.keuanganv2.data.local.entity.TransactionEntity
 import id.pribadi.keuanganv2.util.formatAmountInput
 import id.pribadi.keuanganv2.util.formatDateInput
 import id.pribadi.keuanganv2.util.formatDateTyping
@@ -27,15 +28,18 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
- * State form transaksi; aturan validasi identik dengan
- * transaction-form.tsx agar perilaku kedua app konsisten.
+ * Form transaksi untuk membuat DAN mengubah. Saat transactionId != null
+ * form terisi dari database dan Simpan menjalankan update; Hapus tersedia
+ * hanya di mode edit. Aturan validasi identik dengan transaction-form.tsx.
  */
 class TransactionFormViewModel(
     private val repository: FinanceRepository,
+    private val transactionId: String?,
+    private val fixedType: String?,
     private val onSaved: () -> Unit,
 ) : ViewModel() {
 
-    private val _type = MutableStateFlow(TransactionType.EXPENSE)
+    private val _type = MutableStateFlow(fixedType ?: TransactionType.EXPENSE)
     val type: StateFlow<String> = _type.asStateFlow()
 
     private val _amount = MutableStateFlow("")
@@ -56,17 +60,21 @@ class TransactionFormViewModel(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
-    private val _isSaving = MutableStateFlow(false)
-    val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
+    private val _isBusy = MutableStateFlow(false)
+    val isBusy: StateFlow<Boolean> = _isBusy.asStateFlow()
 
-    @OptIn(ExperimentalCoroutinesApi::class)
+    /** Transaksi yang sedang diedit; null saat mode buat. */
+    private val _editing = MutableStateFlow<TransactionEntity?>(null)
+    val editing: StateFlow<TransactionEntity?> = _editing.asStateFlow()
+
     val categories: StateFlow<List<CategoryEntity>> = _type
         .flatMapLatest { repository.observeCategories(it) }
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Kategori terpilih ikut berpindah saat jenis berubah, seperti versi RN. */
     init {
+        // Kategori terpilih mengikuti jenis, kecuali yang sudah terpilih
+        // masih tersedia (misalnya hasil prefill mode edit).
         viewModelScope.launch {
             categories.collect { list ->
                 if (list.isNotEmpty() && list.none { it.id == _categoryId.value }) {
@@ -74,10 +82,28 @@ class TransactionFormViewModel(
                 }
             }
         }
+
+        val id = transactionId
+        if (id != null) {
+            viewModelScope.launch {
+                val transaction = repository.getTransaction(id) ?: return@launch
+                _editing.value = transaction
+                _type.value = transaction.type
+                _amount.value = formatAmountInput(transaction.amountRupiah.toString())
+                _title.value = transaction.title
+                _categoryId.value = transaction.categoryId
+                _date.value = formatDateInput(transaction.occurredAt)
+                _note.value = transaction.note ?: ""
+            }
+        }
     }
 
+    /** Jenis terkunci untuk transaksi langganan (harus pengeluaran). */
+    val isTypeLocked: Boolean
+        get() = fixedType != null || _editing.value?.subscriptionId != null
+
     fun setType(type: String) {
-        _type.value = type
+        if (!isTypeLocked) _type.value = type
     }
 
     fun onAmountChange(value: String) {
@@ -124,18 +150,31 @@ class TransactionFormViewModel(
             return
         }
 
+        val editing = _editing.value
         viewModelScope.launch {
             _error.value = null
-            _isSaving.value = true
-            val repositoryError = repository.insertTransaction(
-                type = _type.value,
-                amountRupiah = amount,
-                title = title,
-                categoryId = categoryId,
-                occurredAt = date,
-                note = _note.value.trim().ifEmpty { null },
-            )
-            _isSaving.value = false
+            _isBusy.value = true
+            val repositoryError = if (editing != null) {
+                repository.updateTransaction(
+                    id = editing.id,
+                    type = _type.value,
+                    amountRupiah = amount,
+                    title = title,
+                    categoryId = categoryId,
+                    occurredAt = date,
+                    note = _note.value.trim().ifEmpty { null },
+                )
+            } else {
+                repository.insertTransaction(
+                    type = _type.value,
+                    amountRupiah = amount,
+                    title = title,
+                    categoryId = categoryId,
+                    occurredAt = date,
+                    note = _note.value.trim().ifEmpty { null },
+                )
+            }
+            _isBusy.value = false
             if (repositoryError != null) {
                 _error.value = repositoryError
             } else {
@@ -144,13 +183,30 @@ class TransactionFormViewModel(
         }
     }
 
+    fun delete() {
+        val editing = _editing.value ?: return
+        viewModelScope.launch {
+            _isBusy.value = true
+            repository.deleteTransaction(editing.id)
+            _isBusy.value = false
+            onSaved()
+        }
+    }
+
     companion object {
         fun factory(
             application: KeuanganApplication,
+            transactionId: String?,
+            fixedType: String?,
             onSaved: () -> Unit,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                TransactionFormViewModel(application.repository, onSaved)
+                TransactionFormViewModel(
+                    repository = application.repository,
+                    transactionId = transactionId,
+                    fixedType = fixedType,
+                    onSaved = onSaved,
+                )
             }
         }
     }
