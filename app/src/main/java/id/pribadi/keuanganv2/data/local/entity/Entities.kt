@@ -1,0 +1,114 @@
+package id.pribadi.keuanganv2.data.local.entity
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+/**
+ * Skema mengikuti NAMA TABEL dan KOLOM database aplikasi React Native
+ * (keuangan-pribadi.db) supaya data lama mudah diimpor lewat file cadangan
+ * di fase 6. CHECK constraint (amount > 0, enum tipe) divalidasi di
+ * lapisan repository, bukan di tabel.
+ */
+
+@Entity(tableName = "categories")
+data class CategoryEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "name") val name: String,
+    /** 'income' | 'expense' */
+    @ColumnInfo(name = "type") val type: String,
+    @ColumnInfo(name = "is_default") val isDefault: Boolean,
+    @ColumnInfo(name = "created_at") val createdAt: String,
+)
+
+@Entity(
+    tableName = "subscriptions",
+    foreignKeys = [
+        ForeignKey(
+            entity = CategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["category_id"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+    ],
+    indices = [Index("category_id"), Index("next_due_date")],
+)
+data class SubscriptionEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "name") val name: String,
+    @ColumnInfo(name = "amount_rupiah") val amountRupiah: Long,
+    @ColumnInfo(name = "category_id") val categoryId: String,
+    /** 'monthly' | 'yearly' */
+    @ColumnInfo(name = "cycle") val cycle: String,
+    /** YYYY-MM-DD */
+    @ColumnInfo(name = "next_due_date") val nextDueDate: String,
+    @ColumnInfo(name = "note") val note: String?,
+    @ColumnInfo(name = "is_active") val isActive: Boolean,
+    @ColumnInfo(name = "created_at") val createdAt: String,
+    @ColumnInfo(name = "updated_at") val updatedAt: String,
+)
+
+@Entity(
+    tableName = "transactions",
+    foreignKeys = [
+        ForeignKey(
+            entity = CategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["category_id"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+    ],
+    indices = [
+        Index("occurred_at"),
+        Index("category_id"),
+        Index("type"),
+        // NULL diperlakukan berbeda oleh SQLite, jadi transaksi biasa
+        // (subscription_id null) tidak bentrok dengan indeks unik ini.
+        Index(value = ["subscription_id", "subscription_due_date"], unique = true),
+    ],
+)
+data class TransactionEntity(
+    @PrimaryKey val id: String,
+    /** 'income' | 'expense' */
+    @ColumnInfo(name = "type") val type: String,
+    @ColumnInfo(name = "amount_rupiah") val amountRupiah: Long,
+    @ColumnInfo(name = "title") val title: String,
+    @ColumnInfo(name = "category_id") val categoryId: String,
+    /** YYYY-MM-DD */
+    @ColumnInfo(name = "occurred_at") val occurredAt: String,
+    @ColumnInfo(name = "note") val note: String?,
+    @ColumnInfo(name = "subscription_id") val subscriptionId: String?,
+    @ColumnInfo(name = "subscription_due_date") val subscriptionDueDate: String?,
+    @ColumnInfo(name = "created_at") val createdAt: String,
+    @ColumnInfo(name = "updated_at") val updatedAt: String,
+)
+
+@Entity(
+    tableName = "attachments",
+    foreignKeys = [
+        ForeignKey(
+            entity = TransactionEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["transaction_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("transaction_id"), Index(value = ["relative_path"], unique = true)],
+)
+data class AttachmentEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "transaction_id") val transactionId: String,
+    @ColumnInfo(name = "file_name") val fileName: String,
+    @ColumnInfo(name = "relative_path") val relativePath: String,
+    @ColumnInfo(name = "mime_type") val mimeType: String,
+    @ColumnInfo(name = "size_bytes") val sizeBytes: Long,
+    @ColumnInfo(name = "created_at") val createdAt: String,
+)
+
+@Entity(tableName = "app_settings")
+data class AppSettingEntity(
+    @PrimaryKey val key: String,
+    @ColumnInfo(name = "value") val value: String,
+)

@@ -1,0 +1,90 @@
+package id.pribadi.keuanganv2.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Upsert
+import id.pribadi.keuanganv2.data.local.entity.AppSettingEntity
+import id.pribadi.keuanganv2.data.local.entity.AttachmentEntity
+import id.pribadi.keuanganv2.data.local.entity.CategoryEntity
+import id.pribadi.keuanganv2.data.local.entity.SubscriptionEntity
+import id.pribadi.keuanganv2.data.local.entity.TransactionEntity
+import kotlinx.coroutines.flow.Flow
+
+/** Total arus satu bulan; dipetakan berdasarkan nama kolom query. */
+data class MonthlyTotals(
+    val income_rupiah: Long,
+    val expense_rupiah: Long,
+)
+
+@Dao
+interface CategoryDao {
+    @Query("SELECT * FROM categories ORDER BY name COLLATE NOCASE")
+    fun observeAll(): Flow<List<CategoryEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(category: CategoryEntity)
+
+    @Query("SELECT COUNT(*) FROM categories")
+    suspend fun count(): Int
+}
+
+@Dao
+interface TransactionDao {
+    /** Pola CASE + SUM sama dengan getMonthlySummary di repository React Native. */
+    @Query(
+        """
+        SELECT
+          CAST(COALESCE(SUM(CASE WHEN type = 'income' THEN amount_rupiah ELSE 0 END), 0) AS INTEGER) AS income_rupiah,
+          CAST(COALESCE(SUM(CASE WHEN type = 'expense' THEN amount_rupiah ELSE 0 END), 0) AS INTEGER) AS expense_rupiah
+        FROM transactions
+        WHERE occurred_at >= :from AND occurred_at < :to
+        """,
+    )
+    fun observeMonthlyTotals(from: String, to: String): Flow<MonthlyTotals>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(transaction: TransactionEntity)
+
+    @Query("SELECT COUNT(*) FROM transactions")
+    suspend fun count(): Int
+}
+
+@Dao
+interface SubscriptionDao {
+    @Query(
+        "SELECT * FROM subscriptions ORDER BY is_active DESC, next_due_date ASC, name COLLATE NOCASE",
+    )
+    fun observeAll(): Flow<List<SubscriptionEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(subscription: SubscriptionEntity)
+
+    @Query("SELECT COUNT(*) FROM subscriptions")
+    suspend fun count(): Int
+}
+
+@Dao
+interface AttachmentDao {
+    @Query("SELECT * FROM attachments WHERE transaction_id = :transactionId")
+    fun observeForTransaction(transactionId: String): Flow<List<AttachmentEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(attachment: AttachmentEntity)
+
+    @Query("SELECT COUNT(*) FROM attachments")
+    suspend fun count(): Int
+}
+
+@Dao
+interface AppSettingDao {
+    @Query("SELECT value FROM app_settings WHERE `key` = :key")
+    suspend fun getValue(key: String): String?
+
+    @Upsert
+    suspend fun upsert(setting: AppSettingEntity)
+
+    @Query("DELETE FROM app_settings WHERE `key` = :key")
+    suspend fun delete(key: String)
+}
