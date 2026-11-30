@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -333,12 +334,16 @@ private fun Metric(label: String, amount: Long, chipColor: Color, modifier: Modi
 
 @Composable
 private fun QuickActions(onAddTransaction: (String) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         QuickAction("Masuk", TransactionType.INCOME, FinanceColors.AccentSoft, FinanceColors.Accent, onAddTransaction, Modifier.weight(1f))
         QuickAction("Keluar", TransactionType.EXPENSE, FinanceColors.NegativeSoft, FinanceColors.Negative, onAddTransaction, Modifier.weight(1f))
     }
 }
 
+/**
+ * Tombol aksi cepat gaya fintech: ikon dalam lingkaran, label di bawah.
+ * Menyamai pola GoPay/OVO/Bibit untuk aksi utama.
+ */
 @Composable
 private fun QuickAction(
     label: String,
@@ -351,31 +356,32 @@ private fun QuickAction(
     val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
-            .pressFade(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null) { onAddTransaction(type) }
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(19.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(19.dp))
-            .padding(vertical = 10.dp),
+            .pressFade(interactionSource, pressedAlpha = 0.5f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+            ) { onAddTransaction(type) }
+            .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
-                .background(chipColor, RoundedCornerShape(12.dp)),
+                .size(56.dp)
+                .background(chipColor, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = if (type == TransactionType.INCOME) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
-                contentDescription = null,
+                contentDescription = label,
                 tint = chipTint,
-                modifier = Modifier.size(17.dp),
+                modifier = Modifier.size(26.dp),
             )
         }
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
         )
     }
