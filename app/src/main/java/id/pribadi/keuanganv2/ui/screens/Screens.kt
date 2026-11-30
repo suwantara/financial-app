@@ -36,11 +36,3 @@ private fun PlaceholderScreen(title: String, caption: String) {
         )
     }
 }
-
-@Composable
-fun WalletScreen() {
-    PlaceholderScreen(
-        title = "Dompet",
-        caption = "Fase 5: tumpukan kartu rekening dengan salin nomor.",
-    )
-}

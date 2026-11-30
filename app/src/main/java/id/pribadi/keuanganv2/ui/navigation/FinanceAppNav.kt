@@ -28,7 +28,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import id.pribadi.keuanganv2.ui.screens.WalletScreen
 import id.pribadi.keuanganv2.ui.analytics.AnalyticsScreen
 import id.pribadi.keuanganv2.ui.analytics.AnalyticsViewModel
 import id.pribadi.keuanganv2.ui.subscription.SubscriptionsViewModel
@@ -36,6 +35,10 @@ import id.pribadi.keuanganv2.ui.subscription.SubscriptionsScreen
 import id.pribadi.keuanganv2.ui.subscription.SubscriptionFormScreen
 import id.pribadi.keuanganv2.ui.subscription.SubscriptionFormViewModel
 import id.pribadi.keuanganv2.ui.subscription.SubscriptionPaymentScreen
+import id.pribadi.keuanganv2.ui.wallet.WalletFormScreen
+import id.pribadi.keuanganv2.ui.wallet.WalletFormViewModel
+import id.pribadi.keuanganv2.ui.wallet.WalletScreen
+import id.pribadi.keuanganv2.ui.wallet.WalletViewModel
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.ui.home.HomeScreen
 import id.pribadi.keuanganv2.ui.transaction.TransactionFormScreen
@@ -218,8 +221,40 @@ fun FinanceApp() {
                     onFinished = { navController.popBackStack() },
                 )
             }
-            composable("wallet") { WalletScreen() }
-            composable("wallet") { WalletScreen() }
+            composable("wallet") {
+                WalletScreen(
+                    onCreate = { navController.navigate("wallet/new") },
+                    onEdit = { id -> navController.navigate("wallet/$id/edit") },
+                    viewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = WalletViewModel.Factory),
+                )
+            }
+            composable("wallet/new") {
+                val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
+                        as id.pribadi.keuanganv2.KeuanganApplication
+                WalletFormScreen(
+                    walletId = null,
+                    onSaved = { navController.popBackStack() },
+                    viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                        factory = WalletFormViewModel.factory(app, walletId = null, onSaved = { navController.popBackStack() }),
+                    ),
+                )
+            }
+            composable(
+                route = "wallet/{id}/edit",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
+                        as id.pribadi.keuanganv2.KeuanganApplication
+                val walletId = entry.arguments?.getString("id") ?: ""
+                WalletFormScreen(
+                    walletId = walletId,
+                    onSaved = { navController.popBackStack() },
+                    viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                        key = walletId,
+                        factory = WalletFormViewModel.factory(app, walletId = walletId, onSaved = { navController.popBackStack() }),
+                    ),
+                )
+            }
         }
     }
 }

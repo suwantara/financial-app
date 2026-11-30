@@ -2,17 +2,20 @@ package id.pribadi.keuanganv2.data.local
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import id.pribadi.keuanganv2.data.local.dao.AppSettingDao
 import id.pribadi.keuanganv2.data.local.dao.AttachmentDao
 import id.pribadi.keuanganv2.data.local.dao.CategoryDao
 import id.pribadi.keuanganv2.data.local.dao.SubscriptionDao
 import id.pribadi.keuanganv2.data.local.dao.TransactionDao
+import id.pribadi.keuanganv2.data.local.dao.WalletAccountDao
 import id.pribadi.keuanganv2.data.local.entity.AppSettingEntity
 import id.pribadi.keuanganv2.data.local.entity.AttachmentEntity
 import id.pribadi.keuanganv2.data.local.entity.CategoryEntity
 import id.pribadi.keuanganv2.data.local.entity.SubscriptionEntity
 import id.pribadi.keuanganv2.data.local.entity.TransactionEntity
+import id.pribadi.keuanganv2.data.local.entity.WalletAccountEntity
 
 /**
  * Versi 1 dengan skema identik dengan database aplikasi React Native, jadi
@@ -26,8 +29,9 @@ import id.pribadi.keuanganv2.data.local.entity.TransactionEntity
         TransactionEntity::class,
         AttachmentEntity::class,
         AppSettingEntity::class,
+        WalletAccountEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class FinanceDatabase : RoomDatabase() {
@@ -36,9 +40,33 @@ abstract class FinanceDatabase : RoomDatabase() {
     abstract fun subscriptionDao(): SubscriptionDao
     abstract fun attachmentDao(): AttachmentDao
     abstract fun appSettingDao(): AppSettingDao
+    abstract fun walletAccountDao(): WalletAccountDao
 
     companion object {
         const val NAME = "financialapp.db"
+
+        /** Tabel wallet_accounts, SQL identik dengan migrasi 003 di React Native. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS wallet_accounts (
+                      id TEXT PRIMARY KEY NOT NULL,
+                      name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+                      type TEXT NOT NULL CHECK (type IN ('bank', 'ewallet')),
+                      account_number TEXT NOT NULL CHECK (length(account_number) BETWEEN 4 AND 30),
+                      owner_name TEXT NOT NULL CHECK (length(trim(owner_name)) > 0),
+                      note TEXT,
+                      created_at TEXT NOT NULL,
+                      updated_at TEXT NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS wallet_accounts_created_idx ON wallet_accounts(created_at)",
+                )
+            }
+        }
 
         /**
          * Kategori bawaan, daftar dan id-nya identik dengan aplikasi React

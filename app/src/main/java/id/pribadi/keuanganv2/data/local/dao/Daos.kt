@@ -13,6 +13,7 @@ import id.pribadi.keuanganv2.data.local.entity.AttachmentEntity
 import id.pribadi.keuanganv2.data.local.entity.CategoryEntity
 import id.pribadi.keuanganv2.data.local.entity.SubscriptionEntity
 import id.pribadi.keuanganv2.data.local.entity.TransactionEntity
+import id.pribadi.keuanganv2.data.local.entity.WalletAccountEntity
 import kotlinx.coroutines.flow.Flow
 
 /** Total arus satu bulan; dipetakan berdasarkan nama kolom query. */
@@ -173,4 +174,22 @@ interface AppSettingDao {
 
     @Query("DELETE FROM app_settings WHERE `key` = :key")
     suspend fun delete(key: String)
+}
+
+@Dao
+interface WalletAccountDao {
+    @Query("SELECT * FROM wallet_accounts ORDER BY created_at ASC, name COLLATE NOCASE")
+    fun observeAll(): Flow<List<WalletAccountEntity>>
+
+    @Query("SELECT * FROM wallet_accounts WHERE id = :id")
+    suspend fun getById(id: String): WalletAccountEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(account: WalletAccountEntity)
+
+    @Update
+    suspend fun update(account: WalletAccountEntity)
+
+    @Query("DELETE FROM wallet_accounts WHERE id = :id")
+    suspend fun delete(id: String)
 }

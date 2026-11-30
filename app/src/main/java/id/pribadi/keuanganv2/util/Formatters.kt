@@ -76,6 +76,13 @@ fun percentChange(current: Long, previous: Long): Int? {
     return Math.round(change).toInt()
 }
 
+/** Kelompokkan nomor rekening per empat digit untuk tampilan: "1234 5678 90". */
+fun formatAccountNumberDisplay(value: String): String =
+    value.replace(Regex("(\\d{4})(?=\\d)"), "$1 ")
+
+/** Mask privasi: hanya empat digit terakhir yang tampil. */
+fun maskAccountNumber(value: String): String = "•••• •••• ${value.takeLast(4)}"
+
 /** Mask tanggal saat mengetik: "01012026" menjadi "01/01/2026". */
 fun formatDateTyping(value: String): String {
     val digits = value.filter { it.isDigit() }.take(8)

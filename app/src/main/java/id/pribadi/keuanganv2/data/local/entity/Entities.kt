@@ -112,3 +112,25 @@ data class AppSettingEntity(
     @PrimaryKey val key: String,
     @ColumnInfo(name = "value") val value: String,
 )
+
+/**
+ * Rekening bank/e-wallet untuk dompet. Skema mengikuti tabel
+ * wallet_accounts aplikasi React Native (migrasi 003) supaya cadangan
+ * antar versi tetap kompatibel.
+ */
+@Entity(
+    tableName = "wallet_accounts",
+    indices = [Index("created_at")],
+)
+data class WalletAccountEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "name") val name: String,
+    /** 'bank' | 'ewallet' */
+    @ColumnInfo(name = "type") val type: String,
+    /** Digit murni; spasi dan strip dibuang saat simpan. */
+    @ColumnInfo(name = "account_number") val accountNumber: String,
+    @ColumnInfo(name = "owner_name") val ownerName: String,
+    @ColumnInfo(name = "note") val note: String?,
+    @ColumnInfo(name = "created_at") val createdAt: String,
+    @ColumnInfo(name = "updated_at") val updatedAt: String,
+)
