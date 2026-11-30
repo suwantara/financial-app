@@ -35,6 +35,15 @@ class HomeViewModel(private val repository: FinanceRepository) : ViewModel() {
         _refreshTick.value += 1
     }
 
+    /** Bulan yang sedang dilihat; tersedia sejak awal, tidak menunggu DB. */
+    val monthSelection: StateFlow<Pair<Int, Int>> =
+        combine(_year, _month) { year, month -> year to month }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = LocalDate.now().year to LocalDate.now().monthValue,
+            )
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<HomeUiState> =
         combine(_year, _month, _refreshTick) { year, month, _ -> year to month }

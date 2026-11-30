@@ -61,6 +61,7 @@ fun HomeScreen(
 ) {
     val viewModel: HomeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = HomeViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
+    val monthSelection by viewModel.monthSelection.collectAsState()
 
     Column(
         modifier = Modifier
@@ -103,7 +104,7 @@ fun HomeScreen(
                     Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = "Bulan sebelumnya", tint = MaterialTheme.colorScheme.onSurface)
                 }
                 Text(
-                    text = formatMonth(state.year, state.month),
+                    text = formatMonth(monthSelection.first, monthSelection.second),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -146,14 +147,11 @@ fun HomeScreen(
         RecentSection(
             isLoading = state.isLoading,
             recent = state.recent,
-            monthTitle = monthTitle(state),
+            monthTitle = formatMonth(monthSelection.first, monthSelection.second),
             onAddTransaction = onAddTransaction,
         )
     }
 }
-
-@Composable
-private fun monthTitle(state: HomeUiState): String = formatMonth(state.year, state.month)
 
 private fun greeting(): String {
     val hour = LocalTime.now().hour
