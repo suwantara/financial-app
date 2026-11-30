@@ -252,6 +252,45 @@ private fun SummaryCard(state: HomeUiState, reducedMotion: Boolean) {
             )
             Metric("Keluar", expenseAnim.value.toLong(), FinanceColors.ExpenseDark, Modifier.weight(1f))
         }
+
+        state.budgetRupiah?.takeIf { it > 0 }?.let { budget ->
+            BudgetMeter(limitRupiah = budget, spentRupiah = state.expenseRupiah)
+        }
+    }
+}
+
+/** Meter penggunaan anggaran di atas permukaan lime (tone on-accent gelap). */
+@Composable
+private fun BudgetMeter(limitRupiah: Long, spentRupiah: Long) {
+    val fraction = if (limitRupiah > 0) spentRupiah.toFloat() / limitRupiah else 0f
+    val over = spentRupiah > limitRupiah
+    val percentLabel = (fraction.coerceIn(0f, 1f) * 100).toInt()
+    val statusText = if (over) {
+        "${formatRupiah(spentRupiah - limitRupiah)} melebihi anggaran"
+    } else {
+        "Sisa ${formatRupiahCompact(kotlin.math.max(0, limitRupiah - spentRupiah))}"
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .background(FinanceColors.OnAccentLine, RoundedCornerShape(4.dp)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                    .height(8.dp)
+                    .background(FinanceColors.OnAccent, RoundedCornerShape(4.dp)),
+            )
+        }
+        Text(
+            text = "Terpakai $percentLabel% dari ${formatRupiahCompact(limitRupiah)} · $statusText",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = FinanceColors.OnAccentMuted,
+        )
     }
 }
 

@@ -45,6 +45,20 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE id = :id")
     suspend fun getById(id: String): CategoryEntity?
 
+    @Query("SELECT * FROM categories ORDER BY name COLLATE NOCASE")
+    suspend fun getAll(): List<CategoryEntity>
+
+    @Query(
+        "SELECT * FROM categories WHERE name = :name COLLATE NOCASE AND type = :type LIMIT 1",
+    )
+    suspend fun getByNameAndType(name: String, type: String): CategoryEntity?
+
+    @Update
+    suspend fun update(category: CategoryEntity)
+
+    @Query("DELETE FROM categories WHERE id = :id")
+    suspend fun deleteById(id: String)
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(category: CategoryEntity)
 
@@ -105,6 +119,9 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun getById(id: String): TransactionEntity?
+
+    @Query("SELECT * FROM transactions ORDER BY occurred_at ASC, created_at ASC")
+    suspend fun getAll(): List<TransactionEntity>
 
     @Query(
         "SELECT * FROM transactions WHERE subscription_id = :subscriptionId AND subscription_due_date = :dueDate LIMIT 1",
@@ -198,6 +215,9 @@ interface AttachmentDao {
 interface AppSettingDao {
     @Query("SELECT value FROM app_settings WHERE `key` = :key")
     suspend fun getValue(key: String): String?
+
+    @Query("SELECT value FROM app_settings WHERE `key` = 'monthly_budget_rupiah'")
+    fun observeMonthlyBudget(): Flow<String?>
 
     @Upsert
     suspend fun upsert(setting: AppSettingEntity)
