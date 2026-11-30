@@ -233,7 +233,7 @@ fun FinanceApp() {
                 )
             }
             composable("settings") {
-                SettingsScreen()
+                SettingsScreen(onOpen = { route -> navController.navigate(route) })
             }
             composable("wallet/new") {
                 val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
