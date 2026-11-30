@@ -6,10 +6,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import id.pribadi.keuanganv2.KeuanganApplication
+import id.pribadi.keuanganv2.data.AttachmentRepository
 import id.pribadi.keuanganv2.data.FinanceRepository
 import id.pribadi.keuanganv2.data.TransactionType
+import id.pribadi.keuanganv2.data.local.entity.AttachmentEntity
 import id.pribadi.keuanganv2.data.local.entity.CategoryEntity
 import id.pribadi.keuanganv2.data.local.entity.TransactionEntity
+import id.pribadi.keuanganv2.util.createId
 import id.pribadi.keuanganv2.util.formatAmountInput
 import id.pribadi.keuanganv2.util.formatDateInput
 import id.pribadi.keuanganv2.util.formatDateTyping
@@ -49,6 +52,7 @@ data class SubscriptionPaymentContext(
  */
 class TransactionFormViewModel(
     private val repository: FinanceRepository,
+    private val attachmentRepository: AttachmentRepository,
     private val transactionId: String?,
     private val fixedType: String?,
     private val onSaved: () -> Unit,
@@ -84,6 +88,16 @@ class TransactionFormViewModel(
     private val _editing = MutableStateFlow<TransactionEntity?>(null)
     val editing: StateFlow<TransactionEntity?> = _editing.asStateFlow()
 
+    /** Foto yang sudah tersimpan; yang dihapus masuk removedIds. */
+    private val _existing = MutableStateFlow<List<AttachmentEntity>>(emptyList())
+    val existing: StateFlow<List<AttachmentEntity>> = _existing.asStateFlow()
+
+    private val _stagedUris = MutableStateFlow<List<String>>(emptyList())
+    val stagedUris: StateFlow<List<String>> = _stagedUris.asStateFlow()
+
+    private val _removedIds = MutableStateFlow<Set<String>>(emptySet())
+    val removedIds: StateFlow<Set<String>> = _removedIds.asStateFlow()
+
     val categories: StateFlow<List<CategoryEntity>> = _type
         .flatMapLatest { repository.observeCategories(it) }
         .catch { emit(emptyList()) }
@@ -111,6 +125,7 @@ class TransactionFormViewModel(
                 _categoryId.value = transaction.categoryId
                 _date.value = formatDateInput(transaction.occurredAt)
                 _note.value = transaction.note ?: ""
+                _existing.value = attachmentRepository.listForTransaction(id)
             }
         } else {
             prefill?.let { p ->
@@ -151,6 +166,25 @@ class TransactionFormViewModel(
         _note.value = value
     }
 
+    fun addStagedPhotos(uris: List<String>) {
+        _stagedUris.value = (_stagedUris.value + uris).distinct()
+    }
+
+    fun removeStagedPhoto(uri: String) {
+        _stagedUris.value = _stagedUris.value - uri
+    }
+
+    fun removeExistingPhoto(id: String) {
+        _removedIds.value = _removedIds.value + id
+    }
+
+    /** Lokasi file foto tersimpan; dipakai strip thumbnail (Coil). */
+    fun photoFile(attachment: AttachmentEntity) = attachmentRepository.fileFor(attachment)
+
+    /** Path absolut untuk thumbnail (Coil). */
+    fun photoPathFor(attachment: AttachmentEntity): String =
+        attachmentRepository.fileFor(attachment).absolutePath
+
     fun save() {
         // Urutan validasi sama dengan versi React Native; early return
         // memberi smart cast untuk amount/date di bawahnya.
@@ -176,44 +210,61 @@ class TransactionFormViewModel(
         }
 
         val editing = _editing.value
+        val newTransactionId = createId("transaction")
         viewModelScope.launch {
             _error.value = null
             _isBusy.value = true
-            val repositoryError = if (editing != null) {
-                repository.updateTransaction(
-                    id = editing.id,
-                    type = _type.value,
-                    amountRupiah = amount,
-                    title = title,
-                    categoryId = categoryId,
-                    occurredAt = date,
-                    note = _note.value.trim().ifEmpty { null },
-                )
-            } else if (payment != null) {
-                repository.subscriptionRepository.recordSubscriptionPayment(
-                    subscriptionId = payment.subscriptionId,
-                    amountRupiah = amount,
-                    paidAt = date,
-                    billingDueDate = payment.billingDueDate,
-                    title = title,
-                    categoryId = categoryId,
-                    note = _note.value.trim().ifEmpty { null },
-                )
-            } else {
-                repository.insertTransaction(
-                    type = _type.value,
-                    amountRupiah = amount,
-                    title = title,
-                    categoryId = categoryId,
-                    occurredAt = date,
-                    note = _note.value.trim().ifEmpty { null },
-                )
-            }
-            _isBusy.value = false
-            if (repositoryError != null) {
-                _error.value = repositoryError
-            } else {
-                onSaved()
+            try {
+                // Transaksi tersimpan dulu; foto diterapkan setelahnya —
+                // kegagalan foto tidak membatalkan transaksi.
+                val targetId: String = if (editing != null) {
+                    repository.updateTransaction(
+                        id = editing.id,
+                        type = _type.value,
+                        amountRupiah = amount,
+                        title = title,
+                        categoryId = categoryId,
+                        occurredAt = date,
+                        note = _note.value.trim().ifEmpty { null },
+                    )
+                    editing.id
+                } else if (payment != null) {
+                    repository.subscriptionRepository.recordSubscriptionPayment(
+                        subscriptionId = payment.subscriptionId,
+                        amountRupiah = amount,
+                        paidAt = date,
+                        billingDueDate = payment.billingDueDate,
+                        title = title,
+                        categoryId = categoryId,
+                        note = _note.value.trim().ifEmpty { null },
+                    )
+                } else {
+                    repository.insertTransaction(
+                        transactionId = newTransactionId,
+                        type = _type.value,
+                        amountRupiah = amount,
+                        title = title,
+                        categoryId = categoryId,
+                        occurredAt = date,
+                        note = _note.value.trim().ifEmpty { null },
+                    )
+                    newTransactionId
+                }
+
+                _removedIds.value.forEach { attachmentRepository.deleteAttachment(it) }
+                var failedPhotos = 0
+                _stagedUris.value.forEach { uri ->
+                    if (!attachmentRepository.addFromUri(targetId, uri)) failedPhotos += 1
+                }
+                _isBusy.value = false
+                if (failedPhotos > 0) {
+                    _error.value = "$failedPhotos foto tidak dapat disimpan."
+                } else {
+                    onSaved()
+                }
+            } catch (error: Exception) {
+                _isBusy.value = false
+                _error.value = error.message ?: "Transaksi belum tersimpan."
             }
         }
     }
@@ -240,6 +291,7 @@ class TransactionFormViewModel(
             initializer {
                 TransactionFormViewModel(
                     repository = application.repository,
+                    attachmentRepository = application.attachmentRepository,
                     transactionId = transactionId,
                     fixedType = fixedType,
                     onSaved = onSaved,

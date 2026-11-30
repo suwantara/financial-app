@@ -55,7 +55,10 @@ data class AnalyticsUiState(
     val categoryShares: List<CategoryShare> = emptyList(),
 )
 
-class FinanceRepository(private val database: FinanceDatabase) {
+class FinanceRepository(
+    database: FinanceDatabase,
+    private val attachmentRepository: AttachmentRepository,
+) {
 
     private val categoryDao = database.categoryDao()
     private val transactionDao = database.transactionDao()
@@ -154,26 +157,29 @@ class FinanceRepository(private val database: FinanceDatabase) {
      * Mengembalikan pesan error, atau null kalau sukses.
      */
     suspend fun insertTransaction(
+        transactionId: String,
         type: String,
         amountRupiah: Long,
         title: String,
         categoryId: String,
         occurredAt: String,
         note: String?,
-    ): String? {
+    ) {
         val category = categoryDao.getById(categoryId)
-            ?: return "Kategori tidak ditemukan."
+            ?: throw IllegalArgumentException("Kategori tidak ditemukan.")
         if (category.type != type) {
-            return if (type == TransactionType.INCOME) {
-                "Pilih kategori pemasukan untuk transaksi ini."
-            } else {
-                "Pilih kategori pengeluaran untuk transaksi ini."
-            }
+            throw IllegalArgumentException(
+                if (type == TransactionType.INCOME) {
+                    "Pilih kategori pemasukan untuk transaksi ini."
+                } else {
+                    "Pilih kategori pengeluaran untuk transaksi ini."
+                },
+            )
         }
         val timestamp = nowIso()
         transactionDao.insert(
             TransactionEntity(
-                id = createId("transaction"),
+                id = transactionId,
                 type = type,
                 amountRupiah = amountRupiah,
                 title = title.trim(),
@@ -186,7 +192,6 @@ class FinanceRepository(private val database: FinanceDatabase) {
                 updatedAt = timestamp,
             ),
         )
-        return null
     }
 
     suspend fun getTransaction(id: String): TransactionEntity? = transactionDao.getById(id)
@@ -204,20 +209,22 @@ class FinanceRepository(private val database: FinanceDatabase) {
         categoryId: String,
         occurredAt: String,
         note: String?,
-    ): String? {
+    ) {
         val existing = transactionDao.getById(id)
-            ?: return "Transaksi tidak ditemukan."
+            ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
         if (existing.subscriptionId != null && type != TransactionType.EXPENSE) {
-            return "Transaksi pembayaran langganan harus berupa pengeluaran."
+            throw IllegalArgumentException("Transaksi pembayaran langganan harus berupa pengeluaran.")
         }
         val category = categoryDao.getById(categoryId)
-            ?: return "Kategori tidak ditemukan."
+            ?: throw IllegalArgumentException("Kategori tidak ditemukan.")
         if (category.type != type) {
-            return if (type == TransactionType.INCOME) {
-                "Pilih kategori pemasukan untuk transaksi ini."
-            } else {
-                "Pilih kategori pengeluaran untuk transaksi ini."
-            }
+            throw IllegalArgumentException(
+                if (type == TransactionType.INCOME) {
+                    "Pilih kategori pemasukan untuk transaksi ini."
+                } else {
+                    "Pilih kategori pengeluaran untuk transaksi ini."
+                },
+            )
         }
         transactionDao.update(
             existing.copy(
@@ -230,10 +237,12 @@ class FinanceRepository(private val database: FinanceDatabase) {
                 updatedAt = nowIso(),
             ),
         )
-        return null
     }
 
     suspend fun deleteTransaction(id: String) {
+        // Foto dihapus dulu (butuh barisnya untuk lokasi file); baris
+        // transaksi lalu meng-cascade baris attachment.
+        attachmentRepository.deleteForTransaction(id)
         transactionDao.delete(id)
     }
 

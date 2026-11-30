@@ -154,11 +154,23 @@ interface SubscriptionDao {
 
 @Dao
 interface AttachmentDao {
-    @Query("SELECT * FROM attachments WHERE transaction_id = :transactionId")
+    @Query("SELECT * FROM attachments WHERE transaction_id = :transactionId ORDER BY created_at ASC")
     fun observeForTransaction(transactionId: String): Flow<List<AttachmentEntity>>
+
+    @Query("SELECT * FROM attachments WHERE transaction_id = :transactionId ORDER BY created_at ASC")
+    suspend fun getByTransaction(transactionId: String): List<AttachmentEntity>
+
+    @Query("SELECT * FROM attachments WHERE id = :id")
+    suspend fun getById(id: String): AttachmentEntity?
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(attachment: AttachmentEntity)
+
+    @Query("DELETE FROM attachments WHERE id = :id")
+    suspend fun deleteById(id: String)
+
+    @Query("DELETE FROM attachments WHERE transaction_id = :transactionId")
+    suspend fun deleteForTransaction(transactionId: String)
 
     @Query("SELECT COUNT(*) FROM attachments")
     suspend fun count(): Int

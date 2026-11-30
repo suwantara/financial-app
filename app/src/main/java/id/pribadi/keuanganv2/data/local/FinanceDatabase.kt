@@ -31,7 +31,7 @@ import id.pribadi.keuanganv2.data.local.entity.WalletAccountEntity
         AppSettingEntity::class,
         WalletAccountEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class FinanceDatabase : RoomDatabase() {
@@ -45,7 +45,7 @@ abstract class FinanceDatabase : RoomDatabase() {
     companion object {
         const val NAME = "financialapp.db"
 
-        /** Tabel wallet_accounts, SQL identik dengan migrasi 003 di React Native. */
+        /** Tabel wallet_accounts; nama indeks mengikuti konvensi Room. */
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -63,7 +63,21 @@ abstract class FinanceDatabase : RoomDatabase() {
                     """.trimIndent(),
                 )
                 db.execSQL(
-                    "CREATE INDEX IF NOT EXISTS wallet_accounts_created_idx ON wallet_accounts(created_at)",
+                    "CREATE INDEX IF NOT EXISTS index_wallet_accounts_created_idx ON wallet_accounts(created_at)",
+                )
+            }
+        }
+
+        /**
+         * Perbaikan nama indeks untuk perangkat yang sudah menjalankan
+         * migrasi 1->2 versi lama: Room memvalidasi indeks dengan nama
+         * konvensinya sendiri (index_wallet_accounts_created_at).
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX IF EXISTS wallet_accounts_created_idx")
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_wallet_accounts_created_at ON wallet_accounts(created_at)",
                 )
             }
         }

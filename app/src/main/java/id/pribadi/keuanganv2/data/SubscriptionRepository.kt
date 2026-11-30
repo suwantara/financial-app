@@ -97,8 +97,12 @@ class SubscriptionRepository(private val database: FinanceDatabase) {
         title: String,
         categoryId: String,
         note: String?,
-    ): String? {
-        if (amountRupiah <= 0) return "Nominal pembayaran harus berupa angka positif."
+    ): String {
+        if (amountRupiah <= 0) {
+            throw SubscriptionPaymentException("Nominal pembayaran harus berupa angka positif.")
+        }
+        val transactionId = createId("transaction")
+        val timestamp = nowIso()
         try {
             database.withTransaction {
                 val subscription = subscriptionDao.getById(subscriptionId)
@@ -118,10 +122,9 @@ class SubscriptionRepository(private val database: FinanceDatabase) {
                     )
                 }
 
-                val timestamp = nowIso()
                 transactionDao.insert(
                     TransactionEntity(
-                        id = createId("transaction"),
+                        id = transactionId,
                         type = TransactionType.EXPENSE,
                         amountRupiah = amountRupiah,
                         title = title.trim(),
@@ -142,13 +145,13 @@ class SubscriptionRepository(private val database: FinanceDatabase) {
                     ),
                 )
             }
-            return null
-        } catch (error: SubscriptionPaymentException) {
-            return error.message
+            return transactionId
         } catch (error: android.database.sqlite.SQLiteConstraintException) {
             // Indeks unik (subscription_id, subscription_due_date) sebagai
             // pertahanan kedua bila dua proses balapan.
-            return "Pembayaran untuk periode tagihan ini sudah tercatat."
+            throw SubscriptionPaymentException(
+                "Pembayaran untuk periode tagihan ini sudah tercatat.",
+            )
         }
     }
 
