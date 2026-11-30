@@ -72,7 +72,7 @@ fun SubscriptionsScreen(
         Button(
             onClick = onCreate,
             enabled = !state.isLoading,
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = FinanceColors.Accent,
                 contentColor = FinanceColors.OnAccent,
@@ -153,7 +153,7 @@ private fun TotalCard(activeCount: Int, monthlyEquivalentRupiah: Long) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(FinanceColors.LavenderSoft, RoundedCornerShape(18.dp))
+            .background(FinanceColors.LavenderSoft, RoundedCornerShape(16.dp))
             .padding(15.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -161,7 +161,7 @@ private fun TotalCard(activeCount: Int, monthlyEquivalentRupiah: Long) {
         Box(
             modifier = Modifier
                 .size(38.dp)
-                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(13.dp)),
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -203,7 +203,7 @@ private fun SubscriptionCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(23.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
             .padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
@@ -211,7 +211,7 @@ private fun SubscriptionCard(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .background(FinanceColors.AccentSoft, RoundedCornerShape(15.dp)),
+                    .background(FinanceColors.AccentSoft, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -296,7 +296,7 @@ private fun SubscriptionCard(
             if (subscription.isActive) {
                 Button(
                     onClick = onPay,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = FinanceColors.Accent,
                         contentColor = FinanceColors.OnAccent,
@@ -308,14 +308,14 @@ private fun SubscriptionCard(
             }
             OutlinedButton(
                 onClick = onEdit,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.height(48.dp).weight(1f),
             ) {
                 Text("Ubah", fontWeight = FontWeight.Bold)
             }
             OutlinedButton(
                 onClick = { onToggleActive(!subscription.isActive) },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.height(48.dp).weight(1f),
             ) {
                 Text(

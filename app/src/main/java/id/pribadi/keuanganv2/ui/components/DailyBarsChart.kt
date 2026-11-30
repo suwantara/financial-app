@@ -101,7 +101,7 @@ fun DailyBarsChart(
                             )
                             .background(
                                 if (isSelected) FinanceColors.Ink else FinanceColors.Negative,
-                                RoundedCornerShape(2.dp),
+                                RoundedCornerShape(4.dp),
                             ),
                     )
                     if (isCurrentMonth && day == today.dayOfMonth && !isSelected) {

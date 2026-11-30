@@ -106,7 +106,7 @@ fun TransactionFormScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(17.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(16.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
@@ -134,8 +134,8 @@ fun TransactionFormScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(17.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(17.dp))
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -182,7 +182,7 @@ fun TransactionFormScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -213,12 +213,12 @@ fun TransactionFormScreen(
                                 .clickable { viewModel.onCategoryChange(category.id) }
                                 .background(
                                     if (selected) FinanceColors.AccentSoft else MaterialTheme.colorScheme.surface,
-                                    RoundedCornerShape(18.dp),
+                                    RoundedCornerShape(16.dp),
                                 )
                                 .border(
                                     1.dp,
                                     if (selected) FinanceColors.Accent else MaterialTheme.colorScheme.outline,
-                                    RoundedCornerShape(18.dp),
+                                    RoundedCornerShape(16.dp),
                                 )
                                 .padding(horizontal = 13.dp, vertical = 12.dp),
                         )
@@ -249,7 +249,7 @@ fun TransactionFormScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -272,7 +272,7 @@ fun TransactionFormScreen(
                     )
                 },
                 minLines = 3,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -327,7 +327,7 @@ fun TransactionFormScreen(
             OutlinedButton(
                 onClick = onSaved,
                 enabled = !isBusy,
-                shape = RoundedCornerShape(15.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.height(48.dp),
             ) {
                 Text("Batal", fontWeight = FontWeight.Bold)
@@ -335,7 +335,7 @@ fun TransactionFormScreen(
             Button(
                 onClick = viewModel::save,
                 enabled = !isBusy,
-                shape = RoundedCornerShape(15.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = FinanceColors.Accent,
                     contentColor = FinanceColors.OnAccent,
@@ -358,7 +358,7 @@ fun TransactionFormScreen(
             androidx.compose.material3.OutlinedButton(
                 onClick = { showDeleteDialog = true },
                 enabled = !isBusy,
-                shape = RoundedCornerShape(15.dp),
+                shape = RoundedCornerShape(12.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, FinanceColors.NegativeSoft),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
@@ -408,7 +408,7 @@ private fun TypeButton(
             .clickable(onClick = onSelect)
             .background(
                 if (selected) MaterialTheme.colorScheme.surface else androidx.compose.ui.graphics.Color.Transparent,
-                RoundedCornerShape(13.dp),
+                RoundedCornerShape(12.dp),
             )
             .padding(vertical = 14.dp),
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,

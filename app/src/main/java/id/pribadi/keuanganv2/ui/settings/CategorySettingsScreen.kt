@@ -122,7 +122,7 @@ fun CategorySettingsScreen(onBack: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f),
                 )
                 Button(
@@ -135,7 +135,7 @@ fun CategorySettingsScreen(onBack: () -> Unit) {
                             }
                         }
                     },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = FinanceColors.Accent,
                         contentColor = FinanceColors.OnAccent,
@@ -167,7 +167,7 @@ fun CategorySettingsScreen(onBack: () -> Unit) {
                                 value = editingName,
                                 onValueChange = { editingName = it },
                                 singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f),
                             )
                             TextButton(onClick = {
@@ -233,12 +233,12 @@ private fun TypeSegment(
             .clickable(onClick = onSelect)
             .background(
                 if (selected) FinanceColors.AccentSoft else MaterialTheme.colorScheme.surface,
-                RoundedCornerShape(14.dp),
+                RoundedCornerShape(12.dp),
             )
             .border(
                 1.dp,
                 if (selected) FinanceColors.Accent else MaterialTheme.colorScheme.outline,
-                RoundedCornerShape(14.dp),
+                RoundedCornerShape(12.dp),
             )
             .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

@@ -94,7 +94,7 @@ fun BackupScreen(viewModel: BackupViewModel) {
             Button(
                 onClick = { viewModel.export(exportPassphrase, exportConfirm) },
                 enabled = !state.isExporting,
-                shape = RoundedCornerShape(15.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = FinanceColors.Accent,
                     contentColor = FinanceColors.OnAccent,
@@ -146,7 +146,7 @@ fun BackupScreen(viewModel: BackupViewModel) {
             OutlinedButton(
                 onClick = { viewModel.inspect(restorePassphrase) },
                 enabled = !state.isInspecting && !state.isRestoring && state.pickedFileName != null,
-                shape = RoundedCornerShape(15.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
                 if (state.isInspecting) {
@@ -160,7 +160,7 @@ fun BackupScreen(viewModel: BackupViewModel) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(FinanceColors.AccentSoft, RoundedCornerShape(14.dp))
+                        .background(FinanceColors.AccentSoft, RoundedCornerShape(12.dp))
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -184,7 +184,7 @@ fun BackupScreen(viewModel: BackupViewModel) {
                 }
                 Button(
                     onClick = { showRestoreDialog = true },
-                    shape = RoundedCornerShape(15.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = FinanceColors.Negative,
                         contentColor = FinanceColors.OnAccent,
@@ -307,7 +307,7 @@ private fun PassphraseField(
         enabled = enabled,
         label = { Text(label) },
         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -325,8 +325,8 @@ private fun FilePickerRow(pickedName: String?, onPicked: (android.net.Uri, Strin
             .clickable {
                 launcher.launch("*/*")
             }
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),

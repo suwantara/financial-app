@@ -217,7 +217,7 @@ private fun SummaryCard(state: HomeUiState, reducedMotion: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(FinanceColors.Accent, RoundedCornerShape(27.dp))
+            .background(FinanceColors.Accent, RoundedCornerShape(20.dp))
             .padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -305,7 +305,7 @@ private fun Metric(label: String, amount: Long, chipColor: Color, modifier: Modi
         Box(
             modifier = Modifier
                 .size(29.dp)
-                .background(chipColor, RoundedCornerShape(10.dp)),
+                .background(chipColor, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -451,7 +451,7 @@ private fun RecentSection(
                         containerColor = FinanceColors.Accent,
                         contentColor = FinanceColors.OnAccent,
                     ),
-                    shape = RoundedCornerShape(15.dp),
+                    shape = RoundedCornerShape(12.dp),
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.size(6.dp))

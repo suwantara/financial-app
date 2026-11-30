@@ -85,7 +85,7 @@ fun SubscriptionFormScreen(
                 placeholder = {
                     Text("Contoh: Internet rumah", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -105,8 +105,8 @@ fun SubscriptionFormScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(17.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(17.dp))
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -178,12 +178,12 @@ fun SubscriptionFormScreen(
                                 .clickable { viewModel.onCategoryChange(category.id) }
                                 .background(
                                     if (selected) FinanceColors.AccentSoft else MaterialTheme.colorScheme.surface,
-                                    RoundedCornerShape(18.dp),
+                                    RoundedCornerShape(16.dp),
                                 )
                                 .border(
                                     1.dp,
                                     if (selected) FinanceColors.Accent else MaterialTheme.colorScheme.outline,
-                                    RoundedCornerShape(18.dp),
+                                    RoundedCornerShape(16.dp),
                                 )
                                 .padding(horizontal = 13.dp, vertical = 12.dp),
                         )
@@ -211,7 +211,7 @@ fun SubscriptionFormScreen(
                 placeholder = {
                     Text("DD/MM/YYYY", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -238,7 +238,7 @@ fun SubscriptionFormScreen(
                     Text("Tambahkan detail jika diperlukan", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
                 minLines = 3,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -255,7 +255,7 @@ fun SubscriptionFormScreen(
             OutlinedButton(
                 onClick = onSaved,
                 enabled = !state.isBusy,
-                shape = RoundedCornerShape(15.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.height(48.dp),
             ) {
                 Text("Batal", fontWeight = FontWeight.Bold)
@@ -263,7 +263,7 @@ fun SubscriptionFormScreen(
             Button(
                 onClick = viewModel::save,
                 enabled = !state.isBusy,
-                shape = RoundedCornerShape(15.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = FinanceColors.Accent,
                     contentColor = FinanceColors.OnAccent,
@@ -295,12 +295,12 @@ private fun CycleButton(
             .clickable(onClick = onSelect)
             .background(
                 if (selected) FinanceColors.AccentSoft else MaterialTheme.colorScheme.surface,
-                RoundedCornerShape(14.dp),
+                RoundedCornerShape(12.dp),
             )
             .border(
                 1.dp,
                 if (selected) FinanceColors.Accent else MaterialTheme.colorScheme.outline,
-                RoundedCornerShape(14.dp),
+                RoundedCornerShape(12.dp),
             )
             .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

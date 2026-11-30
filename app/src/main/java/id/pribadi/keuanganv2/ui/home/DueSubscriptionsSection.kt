@@ -59,7 +59,7 @@ fun DueSubscriptionsSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(FinanceColors.LavenderSoft, RoundedCornerShape(23.dp))
+            .background(FinanceColors.LavenderSoft, RoundedCornerShape(20.dp))
             .padding(15.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -114,7 +114,7 @@ fun DueSubscriptionsSection(
                         .size(width = 3.dp, height = 34.dp)
                         .background(
                             if (urgent) FinanceColors.Negative else FinanceColors.Lavender,
-                            RoundedCornerShape(2.dp),
+                            RoundedCornerShape(4.dp),
                         ),
                 )
                 Column(

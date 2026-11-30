@@ -13,12 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -35,9 +34,11 @@ import androidx.core.content.ContextCompat
 import id.pribadi.keuanganv2.reminder.ReminderScheduler
 import id.pribadi.keuanganv2.ui.components.SettingsSubHeader
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 
+/**
+ * Pengingat tagihan: notifikasi harian H-3 untuk langganan aktif yang
+ * jatuh tempo. Kontrol biner memakai Switch, konsisten dengan Kunci app.
+ */
 @Composable
 fun ReminderSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -54,7 +55,7 @@ fun ReminderSettingsScreen(onBack: () -> Unit) {
             enabled = true
             note = "Pengingat harian aktif. Cek pertama dijalankan sekarang."
         } else {
-            note = "Izin notifikasi ditolak."
+            note = "Izin notifikasi ditolak. Aktifkan izin untuk menerima pengingat."
         }
     }
 
@@ -95,33 +96,48 @@ fun ReminderSettingsScreen(onBack: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = { enable() },
-                enabled = !enabled,
-                shape = RoundedCornerShape(15.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = FinanceColors.Accent,
-                    contentColor = FinanceColors.OnAccent,
-                ),
-                modifier = Modifier.weight(1f).height(48.dp),
-            ) {
-                Text("Aktifkan", fontWeight = FontWeight.Bold)
-            }
-            OutlinedButton(
-                onClick = { disable() },
-                enabled = enabled,
-                shape = RoundedCornerShape(15.dp),
-                modifier = Modifier.weight(1f).height(48.dp),
-            ) {
-                Text("Nonaktifkan", fontWeight = FontWeight.Bold)
-            }
+        // Kontrol biner: Switch, konsisten dengan Kunci aplikasi.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = if (enabled) "Aktif" else "Nonaktif",
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Switch(
+                checked = enabled,
+                onCheckedChange = { on ->
+                    if (on) {
+                        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
+                                context,
+                                android.Manifest.permission.POST_NOTIFICATIONS,
+                            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                        ) {
+                            permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            ReminderScheduler.enable(context)
+                            prefs.edit().putBoolean("reminders_enabled", true).apply()
+                            enabled = true
+                            note = "Pengingat harian aktif. Cek pertama dijalankan sekarang."
+                        }
+                    } else {
+                        ReminderScheduler.disable(context)
+                        prefs.edit().putBoolean("reminders_enabled", false).apply()
+                        enabled = false
+                        note = "Pengingat dinonaktifkan."
+                    }
+                },
+            )
         }
 
         note?.let { message ->
             Text(
                 text = message,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = FinanceColors.Accent,
             )

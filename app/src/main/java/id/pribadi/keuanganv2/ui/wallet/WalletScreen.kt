@@ -110,7 +110,7 @@ fun WalletScreen(
         Button(
             onClick = onCreate,
             enabled = !state.isLoading,
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = FinanceColors.Accent,
                 contentColor = FinanceColors.OnAccent,
@@ -176,7 +176,7 @@ fun WalletScreen(
                     Row(
                         modifier = Modifier
                             .clickable { numbersVisible = !numbersVisible }
-                            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
                             .padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -295,7 +295,7 @@ private fun WalletCard(
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .background(tileBackground, RoundedCornerShape(15.dp)),
+                    .background(tileBackground, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -365,7 +365,7 @@ private fun WalletCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = onEdit,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.height(48.dp).weight(1f),
                 ) {
@@ -375,7 +375,7 @@ private fun WalletCard(
                 }
                 OutlinedButton(
                     onClick = onDelete,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, FinanceColors.NegativeSoft),
                     modifier = Modifier.height(48.dp).weight(1f),
                 ) {
@@ -418,7 +418,7 @@ private fun CopyRow(
         Row(
             modifier = Modifier
                 .clickable(onClick = onCopy, onClickLabel = copyLabel)
-                .background(FinanceColors.SurfaceMuted, RoundedCornerShape(14.dp))
+                .background(FinanceColors.SurfaceMuted, RoundedCornerShape(12.dp))
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),

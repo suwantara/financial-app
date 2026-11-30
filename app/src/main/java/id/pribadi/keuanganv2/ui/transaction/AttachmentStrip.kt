@@ -76,7 +76,7 @@ private fun AttachmentThumb(
         Box(
             modifier = Modifier
                 .size(88.dp)
-                .clip(RoundedCornerShape(14.dp)),
+                .clip(RoundedCornerShape(12.dp)),
         ) {
             AsyncImage(
                 model = model,

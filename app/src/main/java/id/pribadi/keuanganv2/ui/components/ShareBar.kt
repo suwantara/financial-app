@@ -18,14 +18,14 @@ fun ShareBar(fraction: Float, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .height(7.dp)
-            .clip(RoundedCornerShape(3.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(FinanceColors.SurfaceMuted),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth(clamped)
                 .height(7.dp)
-                .clip(RoundedCornerShape(3.dp))
+                .clip(RoundedCornerShape(4.dp))
                 .background(FinanceColors.Accent),
         )
     }

@@ -150,7 +150,7 @@ private fun SettingsCard(content: @Composable androidx.compose.foundation.layout
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)),
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)),
     ) {
         content()
     }
@@ -174,7 +174,7 @@ private fun MenuRow(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(13.dp)),
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center,
         ) {
             icon()

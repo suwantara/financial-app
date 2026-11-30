@@ -125,7 +125,7 @@ fun WalletFormScreen(
                 placeholder = {
                     Text("Contoh: BCA, GoPay", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
             FlowRow(
@@ -140,7 +140,7 @@ fun WalletFormScreen(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .clickable { viewModel.onNameChange(preset.name) }
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp))
                             .padding(horizontal = 13.dp, vertical = 10.dp),
                     )
                 }
@@ -166,7 +166,7 @@ fun WalletFormScreen(
                 placeholder = {
                     Text("Angka saja, 4 sampai 30 digit", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -186,7 +186,7 @@ fun WalletFormScreen(
                 placeholder = {
                     Text("Sesuai tampilan di bank atau e-wallet", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -205,7 +205,7 @@ fun WalletFormScreen(
                     Text("Contoh: rekening gaji, e-wallet untuk jualan", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
                 minLines = 3,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -222,7 +222,7 @@ fun WalletFormScreen(
             OutlinedButton(
                 onClick = onSaved,
                 enabled = !state.isBusy,
-                shape = RoundedCornerShape(15.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.height(48.dp),
             ) {
                 Text("Batal", fontWeight = FontWeight.Bold)
@@ -230,7 +230,7 @@ fun WalletFormScreen(
             Button(
                 onClick = viewModel::save,
                 enabled = !state.isBusy,
-                shape = RoundedCornerShape(15.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = FinanceColors.Accent,
                     contentColor = FinanceColors.OnAccent,
@@ -262,12 +262,12 @@ private fun TypeSegment(
             .clickable(onClick = onSelect)
             .background(
                 if (selected) FinanceColors.AccentSoft else MaterialTheme.colorScheme.surface,
-                RoundedCornerShape(14.dp),
+                RoundedCornerShape(12.dp),
             )
             .border(
                 1.dp,
                 if (selected) FinanceColors.Accent else MaterialTheme.colorScheme.outline,
-                RoundedCornerShape(14.dp),
+                RoundedCornerShape(12.dp),
             )
             .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
