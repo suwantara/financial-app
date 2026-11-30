@@ -28,6 +28,29 @@ data class HomeUiState(
     val recent: List<TransactionWithCategory> = emptyList(),
 )
 
+/** Satu baris breakdown pengeluaran per kategori. */
+data class CategoryShare(
+    val categoryId: String,
+    val categoryName: String,
+    val totalRupiah: Long,
+)
+
+data class AnalyticsUiState(
+    val isLoading: Boolean = true,
+    val error: String? = null,
+    val year: Int = 0,
+    val month: Int = 0,
+    val incomeRupiah: Long = 0,
+    val expenseRupiah: Long = 0,
+    val netRupiah: Long = 0,
+    /** Total bulan lalu; null saat belum ter-emit, 0 berarti memang kosong. */
+    val previousIncomeRupiah: Long? = null,
+    val previousExpenseRupiah: Long? = null,
+    /** Pengeluaran per hari; index 0 = tanggal 1. */
+    val dailyExpenses: List<Long> = emptyList(),
+    val categoryShares: List<CategoryShare> = emptyList(),
+)
+
 class FinanceRepository(private val database: FinanceDatabase) {
 
     private val categoryDao = database.categoryDao()
@@ -62,6 +85,51 @@ class FinanceRepository(private val database: FinanceDatabase) {
                 expenseRupiah = totals.expense_rupiah,
                 netRupiah = totals.income_rupiah - totals.expense_rupiah,
                 recent = transactions,
+            )
+        }
+    }
+
+    /** Analitik bulan berjalan: ringkasan, tren bulan lalu, grafik harian, breakdown. */
+    fun observeAnalytics(year: Int, month: Int): Flow<AnalyticsUiState> {
+        val (from, to) = monthRange(year, month)
+        val previousMonthDate = LocalDate.of(year, month, 1).minusMonths(1)
+        val (prevFrom, prevTo) = monthRange(previousMonthDate.year, previousMonthDate.monthValue)
+        val daysInMonth = LocalDate.of(year, month, 1).lengthOfMonth()
+
+        return combine(
+            transactionDao.observeMonthlyTotals(from, to),
+            transactionDao.observeMonthlyTotals(prevFrom, prevTo),
+            transactionDao.observeDailyExpenseTotals(from, to),
+            transactionDao.observeCategoryExpenseTotals(from, to),
+            categoryDao.observeAll(),
+        ) { current, previous, daily, categoryTotals, categories ->
+            val namesById = categories.associateBy({ it.id }, { it.name })
+            val shares = categoryTotals
+                .filter { it.total_rupiah > 0 }
+                .sortedByDescending { it.total_rupiah }
+                .map { total ->
+                    CategoryShare(
+                        categoryId = total.category_id,
+                        categoryName = namesById[total.category_id] ?: "Kategori",
+                        totalRupiah = total.total_rupiah,
+                    )
+                }
+            val expenses = MutableList(daysInMonth) { 0L }
+            daily.forEach { day ->
+                val dayNumber = day.occurred_at.takeLast(2).toIntOrNull() ?: 0
+                if (dayNumber in 1..daysInMonth) expenses[dayNumber - 1] = day.total_rupiah
+            }
+            AnalyticsUiState(
+                isLoading = false,
+                year = year,
+                month = month,
+                incomeRupiah = current.income_rupiah,
+                expenseRupiah = current.expense_rupiah,
+                netRupiah = current.income_rupiah - current.expense_rupiah,
+                previousIncomeRupiah = previous.income_rupiah,
+                previousExpenseRupiah = previous.expense_rupiah,
+                dailyExpenses = expenses,
+                categoryShares = shares,
             )
         }
     }

@@ -20,8 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,6 +45,7 @@ import id.pribadi.keuanganv2.data.HomeUiState
 import id.pribadi.keuanganv2.data.TransactionType
 import id.pribadi.keuanganv2.data.local.dao.TransactionWithCategory
 import id.pribadi.keuanganv2.ui.components.CategoryIcon
+import id.pribadi.keuanganv2.ui.components.MonthSelector
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.util.formatDayGroupLabel
 import id.pribadi.keuanganv2.util.formatMonth
@@ -94,27 +93,11 @@ fun HomeScreen(
                 letterSpacing = 1.4.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-            ) {
-                IconButton(onClick = { viewModel.moveMonth(-1) }) {
-                    Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = "Bulan sebelumnya", tint = MaterialTheme.colorScheme.onSurface)
-                }
-                Text(
-                    text = formatMonth(monthSelection.first, monthSelection.second),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                )
-                IconButton(onClick = { viewModel.moveMonth(1) }) {
-                    Icon(Icons.Filled.KeyboardArrowRight, contentDescription = "Bulan berikutnya", tint = MaterialTheme.colorScheme.onSurface)
-                }
-            }
+            MonthSelector(
+                year = monthSelection.first,
+                month = monthSelection.second,
+                onMoveMonth = viewModel::moveMonth,
+            )
         }
 
         state.error?.let { message ->

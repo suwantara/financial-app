@@ -21,6 +21,18 @@ data class MonthlyTotals(
     val expense_rupiah: Long,
 )
 
+/** Pengeluaran total satu hari (GROUP BY occurred_at). */
+data class DailyTotal(
+    val occurred_at: String,
+    val total_rupiah: Long,
+)
+
+/** Pengeluaran total satu kategori dalam sebulan (GROUP BY category_id). */
+data class CategoryExpenseTotal(
+    val category_id: String,
+    val total_rupiah: Long,
+)
+
 @Dao
 interface CategoryDao {
     @Query("SELECT * FROM categories ORDER BY name COLLATE NOCASE")
@@ -64,6 +76,28 @@ interface TransactionDao {
         """,
     )
     fun observeMonthlyTotals(from: String, to: String): Flow<MonthlyTotals>
+
+    @Query(
+        """
+        SELECT occurred_at,
+          CAST(COALESCE(SUM(amount_rupiah), 0) AS INTEGER) AS total_rupiah
+        FROM transactions
+        WHERE type = 'expense' AND occurred_at >= :from AND occurred_at < :to
+        GROUP BY occurred_at
+        """,
+    )
+    fun observeDailyExpenseTotals(from: String, to: String): Flow<List<DailyTotal>>
+
+    @Query(
+        """
+        SELECT category_id,
+          CAST(COALESCE(SUM(amount_rupiah), 0) AS INTEGER) AS total_rupiah
+        FROM transactions
+        WHERE type = 'expense' AND occurred_at >= :from AND occurred_at < :to
+        GROUP BY category_id
+        """,
+    )
+    fun observeCategoryExpenseTotals(from: String, to: String): Flow<List<CategoryExpenseTotal>>
 
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun getById(id: String): TransactionEntity?

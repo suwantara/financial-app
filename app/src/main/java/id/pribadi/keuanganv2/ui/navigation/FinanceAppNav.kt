@@ -28,9 +28,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import id.pribadi.keuanganv2.ui.screens.AnalyticsScreen
 import id.pribadi.keuanganv2.ui.screens.SubscriptionsScreen
 import id.pribadi.keuanganv2.ui.screens.WalletScreen
+import id.pribadi.keuanganv2.ui.analytics.AnalyticsScreen
+import id.pribadi.keuanganv2.ui.analytics.AnalyticsViewModel
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.ui.home.HomeScreen
 import id.pribadi.keuanganv2.ui.transaction.TransactionFormScreen
@@ -157,7 +158,11 @@ fun FinanceApp() {
                     ),
                 )
             }
-            composable("analytics") { AnalyticsScreen() }
+            composable("analytics") {
+                val viewModel: AnalyticsViewModel =
+                    androidx.lifecycle.viewmodel.compose.viewModel(factory = AnalyticsViewModel.Factory)
+                AnalyticsScreen(viewModel = viewModel)
+            }
             composable("subscriptions") { SubscriptionsScreen() }
             composable("wallet") { WalletScreen() }
         }

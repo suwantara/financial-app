@@ -68,6 +68,14 @@ fun formatAmountInput(value: String): String {
     return groupedFormat.format(amount)
 }
 
+/** Persen perubahan dua periode, dibulatkan; null saat pembandingnya nol. */
+fun percentChange(current: Long, previous: Long): Int? {
+    if (previous == 0L) return null
+    val change = (current - previous).toDouble() / abs(previous.toDouble()) * 100.0
+    if (!change.isFinite()) return null
+    return Math.round(change).toInt()
+}
+
 /** Mask tanggal saat mengetik: "01012026" menjadi "01/01/2026". */
 fun formatDateTyping(value: String): String {
     val digits = value.filter { it.isDigit() }.take(8)
