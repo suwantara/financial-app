@@ -51,10 +51,10 @@ fun BackupScreen(viewModel: BackupViewModel) {
     var restorePassphrase by remember { mutableStateOf("") }
     var showRestoreDialog by remember { mutableStateOf(false) }
 
+    // Tidak memakai verticalScroll sendiri: layar ini tertanam di Pengaturan
+    // yang sudah scrollable — nested scroll sama arah = crash constraint.
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
