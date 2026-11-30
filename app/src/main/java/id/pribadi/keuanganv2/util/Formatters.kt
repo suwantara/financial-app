@@ -79,8 +79,9 @@ fun percentChange(current: Long, previous: Long): Int? {
 /** Mask tanggal saat mengetik: "01012026" menjadi "01/01/2026". */
 fun formatDateTyping(value: String): String {
     val digits = value.filter { it.isDigit() }.take(8)
-    val parts = mutableListOf(digits.take(2))
-    if (digits.length >= 3) parts.add(digits.substring(2, 4))
+    val parts = mutableListOf<String>()
+    if (digits.isNotEmpty()) parts.add(digits.take(2))
+    if (digits.length >= 3) parts.add(digits.substring(2, 4.coerceAtMost(digits.length)))
     if (digits.length >= 5) parts.add(digits.substring(4))
     return parts.joinToString("/")
 }
