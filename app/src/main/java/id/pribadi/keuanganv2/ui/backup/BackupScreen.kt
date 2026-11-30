@@ -275,7 +275,7 @@ fun BackupScreen(viewModel: BackupViewModel) {
 }
 
 @Composable
-private fun BackupCard(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+fun BackupCard(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
