@@ -1,0 +1,64 @@
+# Changelog — Keuangan Pribadi (versi Kotlin)
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
+
+## [0.8.0] - 2026-12-01
+
+### Added
+- Pengingat tagihan: notifikasi harian H-3 untuk langganan aktif; aktif/nonaktif dari Lainnya
+- Kunci aplikasi biometrik: buka dengan sidik jari/PIN perangkat; app terkunci ulang saat ditutup
+- Manajer kategori: tambah/ubah/hapus per jenis, proteksi duplikat dan kategori terpakai
+- Anggaran bulanan: editor di Lainnya, meter pemakaian di kartu saldo Beranda
+- Export CSV semua transaksi ke folder Download/KeuanganPribadi
+- Lapisan motion: entri berjenjang, hitung-angka saldo, pull-to-refresh, tekan-umpan balik; menghormati pengaturan reduced-motion
+
+### Fixed
+- Crash migrasi wallet_accounts (indeks mengikuti konvensi penamaan Room) plus migrasi perbaikan 2→3 untuk perangkat yang terlanjur menjalankan versi lama
+
+## [0.7.0] - 2026-12-01
+
+### Added
+- Backup/restore terenkripsi: kontainer .kfb (AES-256-GCM per chunk 64 KB, PBKDF2-HMAC-SHA256 600.000 iterasi), berisi database + foto
+- Pemeriksaan isi cadangan tanpa mengubah data
+- Kompatibel mundur: cadangan React Native (database v1/v2/v3) dapat dipulihkan
+
+### Changed
+- Foto struk: Photo Picker tanpa izin, penyimpanan privat, resize 1600 px JPEG
+- Hapus transaksi kini turut membersihkan file fotonya
+
+## [0.6.0] - 2026-12-01
+
+### Added
+- Dompet: rekening bank/e-wallet sebagai tumpukan kartu, salin nomor dan nama pemilik, nomor termasker dengan sakelar tampil
+- 13 preset penyedia (BCA, GoPay, DANA, dll.)
+
+## [0.5.0] - 2026-12-01
+
+### Added
+- Langganan: siklus bulanan/tahunan, total tagihan aktif setara bulanan, alur Bayar
+- Penjaga pembayaran ganda (indeks unik + cek periode) dan maju otomatis tanggal tagihan
+
+## [0.4.0] - 2026-12-01
+
+### Added
+- Analitik: grafik pengeluaran harian (ketuk untuk membaca nilai), breakdown per kategori, tren bulan lalu
+
+## [0.3.0] - 2026-12-01
+
+### Added
+- Detail transaksi: edit dan hapus dengan konfirmasi
+
+## [0.2.1] - 2026-12-01
+
+### Fixed
+- Crash saat digit ketiga tanggal diketik (mask substring)
+
+## [0.2.0] - 2026-12-01
+
+### Added
+- Inti transaksi: form ber-mask, daftar terkelompok per tanggal dengan ikon kategori
+
+## [0.1.0] - 2026-12-01
+
+### Added
+- Fondasi: tema gelap + design token, Room 5 tabel, navigasi bottom bar, kategori bawaan
