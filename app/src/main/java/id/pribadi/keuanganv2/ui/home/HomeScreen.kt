@@ -46,6 +46,7 @@ import id.pribadi.keuanganv2.data.TransactionType
 import id.pribadi.keuanganv2.data.local.dao.TransactionWithCategory
 import id.pribadi.keuanganv2.ui.components.CategoryIcon
 import id.pribadi.keuanganv2.ui.components.MonthSelector
+import id.pribadi.keuanganv2.ui.home.DueSubscriptionsSection
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.util.formatDayGroupLabel
 import id.pribadi.keuanganv2.util.formatMonth
@@ -58,6 +59,7 @@ import java.time.LocalTime
 fun HomeScreen(
     onAddTransaction: (String) -> Unit,
     onOpenTransaction: (String) -> Unit,
+    onPaySubscription: (String) -> Unit,
 ) {
     val viewModel: HomeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = HomeViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
@@ -127,6 +129,11 @@ fun HomeScreen(
         }
 
         QuickActions(onAddTransaction)
+
+        DueSubscriptionsSection(
+            dueSoon = state.dueSoon,
+            onPay = onPaySubscription,
+        )
 
         RecentSection(
             isLoading = state.isLoading,

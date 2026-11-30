@@ -102,6 +102,11 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun getById(id: String): TransactionEntity?
 
+    @Query(
+        "SELECT * FROM transactions WHERE subscription_id = :subscriptionId AND subscription_due_date = :dueDate LIMIT 1",
+    )
+    suspend fun getBySubscriptionPeriod(subscriptionId: String, dueDate: String): TransactionEntity?
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(transaction: TransactionEntity)
 
@@ -128,8 +133,19 @@ interface SubscriptionDao {
     )
     fun observeAll(): Flow<List<SubscriptionEntity>>
 
+    @Query("SELECT * FROM subscriptions WHERE id = :id")
+    suspend fun getById(id: String): SubscriptionEntity?
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(subscription: SubscriptionEntity)
+
+    @Update
+    suspend fun update(subscription: SubscriptionEntity)
+
+    @Query(
+        "UPDATE subscriptions SET is_active = :isActive, updated_at = :updatedAt WHERE id = :id",
+    )
+    suspend fun setActive(id: String, isActive: Boolean, updatedAt: String)
 
     @Query("SELECT COUNT(*) FROM subscriptions")
     suspend fun count(): Int

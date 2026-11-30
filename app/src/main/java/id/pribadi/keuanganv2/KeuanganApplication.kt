@@ -3,6 +3,7 @@ package id.pribadi.keuanganv2
 import android.app.Application
 import androidx.room.Room
 import id.pribadi.keuanganv2.data.FinanceRepository
+import id.pribadi.keuanganv2.data.SubscriptionRepository
 import id.pribadi.keuanganv2.data.local.FinanceDatabase
 
 /**
@@ -19,5 +20,9 @@ class KeuanganApplication : Application() {
 
     val repository: FinanceRepository by lazy {
         FinanceRepository(database)
+    }
+
+    val subscriptionRepository: SubscriptionRepository by lazy {
+        SubscriptionRepository(database)
     }
 }

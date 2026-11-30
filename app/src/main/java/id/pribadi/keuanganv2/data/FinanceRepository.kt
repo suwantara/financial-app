@@ -4,8 +4,10 @@ import id.pribadi.keuanganv2.data.local.FinanceDatabase
 import id.pribadi.keuanganv2.data.local.dao.MonthlyTotals
 import id.pribadi.keuanganv2.data.local.dao.TransactionWithCategory
 import id.pribadi.keuanganv2.data.local.entity.CategoryEntity
+import id.pribadi.keuanganv2.data.local.entity.SubscriptionEntity
 import id.pribadi.keuanganv2.data.local.entity.TransactionEntity
 import id.pribadi.keuanganv2.util.createId
+import id.pribadi.keuanganv2.util.daysUntilDate
 import id.pribadi.keuanganv2.util.nowIso
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -26,6 +28,8 @@ data class HomeUiState(
     val expenseRupiah: Long = 0,
     val netRupiah: Long = 0,
     val recent: List<TransactionWithCategory> = emptyList(),
+    /** Langganan aktif dengan tagihan ≤ 30 hari, terurut paling dekat. */
+    val dueSoon: List<SubscriptionEntity> = emptyList(),
 )
 
 /** Satu baris breakdown pengeluaran per kategori. */
@@ -55,6 +59,10 @@ class FinanceRepository(private val database: FinanceDatabase) {
 
     private val categoryDao = database.categoryDao()
     private val transactionDao = database.transactionDao()
+    private val subscriptionDao = database.subscriptionDao()
+
+    /** Dipakai alur Bayar di TransactionFormViewModel. */
+    val subscriptionRepository = SubscriptionRepository(database)
 
     /** Category pertama yang cocok tipe, dipakai default form saat belum memilih. */
     fun observeCategories(type: String): Flow<List<CategoryEntity>> =
@@ -73,10 +81,15 @@ class FinanceRepository(private val database: FinanceDatabase) {
     /** Gabungan ringkasan + daftar bulan berjalan untuk layar Beranda. */
     fun observeHome(year: Int, month: Int): Flow<HomeUiState> {
         val (from, to) = monthRange(year, month)
-        return combine(
+        val moneyFlow = combine(
             transactionDao.observeMonthlyTotals(from, to),
             transactionDao.observeMonthTransactions(from, to),
-        ) { totals, transactions ->
+        ) { totals, transactions -> totals to transactions }
+        return combine(moneyFlow, subscriptionDao.observeAll()) { (totals, transactions), subscriptions ->
+            val dueSoon = subscriptions
+                .filter { it.isActive && daysUntilDate(it.nextDueDate) <= 30 }
+                .sortedBy { it.nextDueDate }
+                .take(3)
             HomeUiState(
                 isLoading = false,
                 year = year,
@@ -85,6 +98,7 @@ class FinanceRepository(private val database: FinanceDatabase) {
                 expenseRupiah = totals.expense_rupiah,
                 netRupiah = totals.income_rupiah - totals.expense_rupiah,
                 recent = transactions,
+                dueSoon = dueSoon,
             )
         }
     }

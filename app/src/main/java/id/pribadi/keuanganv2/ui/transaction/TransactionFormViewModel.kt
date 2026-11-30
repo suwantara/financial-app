@@ -27,6 +27,21 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+/** Prefill untuk transaksi baru (misalnya alur Bayar langganan). */
+data class TransactionPrefill(
+    val amountRupiah: Long? = null,
+    val title: String? = null,
+    val categoryId: String? = null,
+    val occurredAt: String? = null,
+    val note: String? = null,
+)
+
+/** Saat diisi, Simpan menjalankan alur Bayar langganan, bukan insert biasa. */
+data class SubscriptionPaymentContext(
+    val subscriptionId: String,
+    val billingDueDate: String,
+)
+
 /**
  * Form transaksi untuk membuat DAN mengubah. Saat transactionId != null
  * form terisi dari database dan Simpan menjalankan update; Hapus tersedia
@@ -37,6 +52,8 @@ class TransactionFormViewModel(
     private val transactionId: String?,
     private val fixedType: String?,
     private val onSaved: () -> Unit,
+    private val prefill: TransactionPrefill? = null,
+    private val payment: SubscriptionPaymentContext? = null,
 ) : ViewModel() {
 
     private val _type = MutableStateFlow(fixedType ?: TransactionType.EXPENSE)
@@ -94,6 +111,14 @@ class TransactionFormViewModel(
                 _categoryId.value = transaction.categoryId
                 _date.value = formatDateInput(transaction.occurredAt)
                 _note.value = transaction.note ?: ""
+            }
+        } else {
+            prefill?.let { p ->
+                p.amountRupiah?.let { _amount.value = formatAmountInput(it.toString()) }
+                p.title?.let { _title.value = it }
+                p.categoryId?.let { _categoryId.value = it }
+                _date.value = formatDateInput(p.occurredAt ?: todayIsoDate())
+                p.note?.let { _note.value = it }
             }
         }
     }
@@ -164,6 +189,16 @@ class TransactionFormViewModel(
                     occurredAt = date,
                     note = _note.value.trim().ifEmpty { null },
                 )
+            } else if (payment != null) {
+                repository.subscriptionRepository.recordSubscriptionPayment(
+                    subscriptionId = payment.subscriptionId,
+                    amountRupiah = amount,
+                    paidAt = date,
+                    billingDueDate = payment.billingDueDate,
+                    title = title,
+                    categoryId = categoryId,
+                    note = _note.value.trim().ifEmpty { null },
+                )
             } else {
                 repository.insertTransaction(
                     type = _type.value,
@@ -199,6 +234,8 @@ class TransactionFormViewModel(
             transactionId: String?,
             fixedType: String?,
             onSaved: () -> Unit,
+            prefill: TransactionPrefill? = null,
+            payment: SubscriptionPaymentContext? = null,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 TransactionFormViewModel(
@@ -206,6 +243,8 @@ class TransactionFormViewModel(
                     transactionId = transactionId,
                     fixedType = fixedType,
                     onSaved = onSaved,
+                    prefill = prefill,
+                    payment = payment,
                 )
             }
         }

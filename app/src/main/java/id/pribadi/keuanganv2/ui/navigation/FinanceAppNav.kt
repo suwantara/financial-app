@@ -28,10 +28,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import id.pribadi.keuanganv2.ui.screens.SubscriptionsScreen
 import id.pribadi.keuanganv2.ui.screens.WalletScreen
 import id.pribadi.keuanganv2.ui.analytics.AnalyticsScreen
 import id.pribadi.keuanganv2.ui.analytics.AnalyticsViewModel
+import id.pribadi.keuanganv2.ui.subscription.SubscriptionsViewModel
+import id.pribadi.keuanganv2.ui.subscription.SubscriptionsScreen
+import id.pribadi.keuanganv2.ui.subscription.SubscriptionFormScreen
+import id.pribadi.keuanganv2.ui.subscription.SubscriptionFormViewModel
+import id.pribadi.keuanganv2.ui.subscription.SubscriptionPaymentScreen
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.ui.home.HomeScreen
 import id.pribadi.keuanganv2.ui.transaction.TransactionFormScreen
@@ -108,6 +112,7 @@ fun FinanceApp() {
                 HomeScreen(
                     onAddTransaction = { type -> navController.navigate("transaction/new?type=$type") },
                     onOpenTransaction = { id -> navController.navigate("transaction/$id") },
+                    onPaySubscription = { id -> navController.navigate("subscription/$id/pay") },
                 )
             }
             composable(
@@ -163,7 +168,51 @@ fun FinanceApp() {
                     androidx.lifecycle.viewmodel.compose.viewModel(factory = AnalyticsViewModel.Factory)
                 AnalyticsScreen(viewModel = viewModel)
             }
-            composable("subscriptions") { SubscriptionsScreen() }
+            composable("subscriptions") {
+                SubscriptionsScreen(
+                    onCreate = { navController.navigate("subscription/new") },
+                    onEdit = { id -> navController.navigate("subscription/$id/edit") },
+                    onPay = { id -> navController.navigate("subscription/$id/pay") },
+                    viewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = SubscriptionsViewModel.Factory),
+                )
+            }
+            composable("subscription/new") {
+                val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
+                        as id.pribadi.keuanganv2.KeuanganApplication
+                SubscriptionFormScreen(
+                    subscriptionId = null,
+                    onSaved = { navController.popBackStack() },
+                    viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                        factory = SubscriptionFormViewModel.factory(app, subscriptionId = null, onSaved = { navController.popBackStack() }),
+                    ),
+                )
+            }
+            composable(
+                route = "subscription/{id}/edit",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
+                        as id.pribadi.keuanganv2.KeuanganApplication
+                val subscriptionId = entry.arguments?.getString("id") ?: ""
+                SubscriptionFormScreen(
+                    subscriptionId = subscriptionId,
+                    onSaved = { navController.popBackStack() },
+                    viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                        key = subscriptionId,
+                        factory = SubscriptionFormViewModel.factory(app, subscriptionId = subscriptionId, onSaved = { navController.popBackStack() }),
+                    ),
+                )
+            }
+            composable(
+                route = "subscription/{id}/pay",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) {
+                SubscriptionPaymentScreen(
+                    subscriptionId = it.arguments?.getString("id") ?: "",
+                    onFinished = { navController.popBackStack() },
+                )
+            }
+            composable("wallet") { WalletScreen() }
             composable("wallet") { WalletScreen() }
         }
     }
