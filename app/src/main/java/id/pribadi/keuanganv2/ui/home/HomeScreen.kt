@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -31,16 +32,28 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import kotlin.math.roundToLong
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOut
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import id.pribadi.keuanganv2.ui.components.Entrance
+import id.pribadi.keuanganv2.ui.components.pressFade
+import id.pribadi.keuanganv2.ui.components.rememberReducedMotion
 import id.pribadi.keuanganv2.data.HomeUiState
 import id.pribadi.keuanganv2.data.TransactionType
 import id.pribadi.keuanganv2.data.local.dao.TransactionWithCategory
@@ -64,84 +77,115 @@ fun HomeScreen(
     val viewModel: HomeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = HomeViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
     val monthSelection by viewModel.monthSelection.collectAsState()
+    val reducedMotion = rememberReducedMotion()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+    var pullRefreshing by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isLoading) {
+        if (!state.isLoading) pullRefreshing = false
+    }
+
+    PullToRefreshBox(
+        isRefreshing = pullRefreshing,
+        onRefresh = {
+            pullRefreshing = true
+            viewModel.retry()
+        },
+        modifier = Modifier.fillMaxSize(),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = greeting(),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                letterSpacing = (-0.3).sp,
-            )
-            Text(
-                text = formatTodayLine(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = "PERIODE PENCATATAN",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            MonthSelector(
-                year = monthSelection.first,
-                month = monthSelection.second,
-                onMoveMonth = viewModel::moveMonth,
-            )
-        }
-
-        state.error?.let { message ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-                androidx.compose.material3.TextButton(onClick = viewModel::retry) {
-                    Text("Coba lagi")
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            Entrance(index = 0, reducedMotion = reducedMotion) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = greeting(),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        letterSpacing = (-0.3).sp,
+                    )
+                    Text(
+                        text = formatTodayLine(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
-        }
 
-        when {
-            state.isLoading && state.recent.isEmpty() -> Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(150.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(color = FinanceColors.Accent)
+            Entrance(index = 1, reducedMotion = reducedMotion) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "PERIODE PENCATATAN",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.4.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    MonthSelector(
+                        year = monthSelection.first,
+                        month = monthSelection.second,
+                        onMoveMonth = viewModel::moveMonth,
+                    )
+                }
             }
 
-            else -> SummaryCard(state)
+            state.error?.let { message ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    androidx.compose.material3.TextButton(onClick = viewModel::retry) {
+                        Text("Coba lagi")
+                    }
+                }
+            }
+
+            when {
+                state.isLoading && state.recent.isEmpty() -> Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(150.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(color = FinanceColors.Accent)
+                }
+
+                else -> Entrance(index = 2, reducedMotion = reducedMotion) {
+                    SummaryCard(state, reducedMotion)
+                }
+            }
+
+            if (!state.isLoading) {
+                Entrance(index = 3, reducedMotion = reducedMotion) {
+                    QuickActions(onAddTransaction)
+                }
+            }
+
+            if (!state.isLoading) {
+                Entrance(index = 4, reducedMotion = reducedMotion) {
+                    DueSubscriptionsSection(
+                        dueSoon = state.dueSoon,
+                        onPay = onPaySubscription,
+                    )
+                }
+            }
+
+            Entrance(index = 5, reducedMotion = reducedMotion) {
+                RecentSection(
+                    isLoading = state.isLoading,
+                    recent = state.recent,
+                    monthTitle = formatMonth(monthSelection.first, monthSelection.second),
+                    onAddTransaction = onAddTransaction,
+                    onOpenTransaction = onOpenTransaction,
+                )
+            }
         }
-
-        QuickActions(onAddTransaction)
-
-        DueSubscriptionsSection(
-            dueSoon = state.dueSoon,
-            onPay = onPaySubscription,
-        )
-
-        RecentSection(
-            isLoading = state.isLoading,
-            recent = state.recent,
-            monthTitle = formatMonth(monthSelection.first, monthSelection.second),
-            onAddTransaction = onAddTransaction,
-            onOpenTransaction = onOpenTransaction,
-        )
     }
 }
 
@@ -156,7 +200,19 @@ private fun greeting(): String {
 }
 
 @Composable
-private fun SummaryCard(state: HomeUiState) {
+private fun SummaryCard(state: HomeUiState, reducedMotion: Boolean) {
+    // Angka berhitung naik saat data berubah; langsung tampil saat
+    // animasi dikurangi (aksesibilitas). Animasi Float; nilai akhir eksak.
+    val netAnim = remember { Animatable(0f) }
+    val incomeAnim = remember { Animatable(0f) }
+    val expenseAnim = remember { Animatable(0f) }
+    LaunchedEffect(state.netRupiah, state.incomeRupiah, state.expenseRupiah, reducedMotion) {
+        val spec = if (reducedMotion) snap<Float>() else tween<Float>(700, easing = EaseOut)
+        netAnim.animateTo(state.netRupiah.toFloat(), spec)
+        incomeAnim.animateTo(state.incomeRupiah.toFloat(), spec)
+        expenseAnim.animateTo(state.expenseRupiah.toFloat(), spec)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -179,7 +235,7 @@ private fun SummaryCard(state: HomeUiState) {
             )
         }
         Text(
-            text = formatRupiah(state.netRupiah),
+            text = formatRupiah(netAnim.value.toLong()),
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = (-0.8).sp,
@@ -187,14 +243,14 @@ private fun SummaryCard(state: HomeUiState) {
         )
         Spacer(modifier = Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Metric("Masuk", state.incomeRupiah, FinanceColors.AccentDeep, Modifier.weight(1f))
+            Metric("Masuk", incomeAnim.value.toLong(), FinanceColors.AccentDeep, Modifier.weight(1f))
             Box(
                 modifier = Modifier
                     .width(1.dp)
                     .height(38.dp)
                     .background(FinanceColors.OnAccentLine),
             )
-            Metric("Keluar", state.expenseRupiah, FinanceColors.ExpenseDark, Modifier.weight(1f))
+            Metric("Keluar", expenseAnim.value.toLong(), FinanceColors.ExpenseDark, Modifier.weight(1f))
         }
     }
 }
@@ -253,9 +309,11 @@ private fun QuickAction(
     onAddTransaction: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
-            .clickable { onAddTransaction(type) }
+            .pressFade(interactionSource)
+            .clickable(interactionSource = interactionSource, indication = null) { onAddTransaction(type) }
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(19.dp))
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(19.dp))
             .padding(vertical = 10.dp),
