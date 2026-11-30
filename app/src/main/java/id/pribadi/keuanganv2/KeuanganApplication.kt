@@ -34,6 +34,10 @@ class KeuanganApplication : Application() {
         SubscriptionRepository(database)
     }
 
+    val backupRepository: id.pribadi.keuanganv2.backup.BackupRepository by lazy {
+        id.pribadi.keuanganv2.backup.BackupRepository(this, database)
+    }
+
     val walletRepository: WalletRepository by lazy {
         WalletRepository(database)
     }

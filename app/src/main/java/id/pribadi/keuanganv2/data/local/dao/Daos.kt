@@ -48,6 +48,9 @@ interface CategoryDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(category: CategoryEntity)
 
+    @Query("DELETE FROM categories")
+    suspend fun deleteAll()
+
     @Query("SELECT COUNT(*) FROM categories")
     suspend fun count(): Int
 }
@@ -117,6 +120,9 @@ interface TransactionDao {
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun delete(id: String)
 
+    @Query("DELETE FROM transactions")
+    suspend fun deleteAll()
+
     @Query("SELECT COUNT(*) FROM transactions")
     suspend fun count(): Int
 }
@@ -148,6 +154,9 @@ interface SubscriptionDao {
     )
     suspend fun setActive(id: String, isActive: Boolean, updatedAt: String)
 
+    @Query("DELETE FROM subscriptions")
+    suspend fun deleteAll()
+
     @Query("SELECT COUNT(*) FROM subscriptions")
     suspend fun count(): Int
 }
@@ -163,6 +172,9 @@ interface AttachmentDao {
     @Query("SELECT * FROM attachments WHERE id = :id")
     suspend fun getById(id: String): AttachmentEntity?
 
+    @Query("SELECT * FROM attachments ORDER BY relative_path")
+    suspend fun getAll(): List<AttachmentEntity>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(attachment: AttachmentEntity)
 
@@ -171,6 +183,9 @@ interface AttachmentDao {
 
     @Query("DELETE FROM attachments WHERE transaction_id = :transactionId")
     suspend fun deleteForTransaction(transactionId: String)
+
+    @Query("DELETE FROM attachments")
+    suspend fun deleteAll()
 
     @Query("SELECT COUNT(*) FROM attachments")
     suspend fun count(): Int
@@ -204,4 +219,7 @@ interface WalletAccountDao {
 
     @Query("DELETE FROM wallet_accounts WHERE id = :id")
     suspend fun delete(id: String)
+
+    @Query("DELETE FROM wallet_accounts")
+    suspend fun deleteAll()
 }

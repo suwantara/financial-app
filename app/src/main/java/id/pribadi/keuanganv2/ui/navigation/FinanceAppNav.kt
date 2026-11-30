@@ -6,10 +6,12 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Wallet
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Wallet
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -35,6 +37,7 @@ import id.pribadi.keuanganv2.ui.subscription.SubscriptionsScreen
 import id.pribadi.keuanganv2.ui.subscription.SubscriptionFormScreen
 import id.pribadi.keuanganv2.ui.subscription.SubscriptionFormViewModel
 import id.pribadi.keuanganv2.ui.subscription.SubscriptionPaymentScreen
+import id.pribadi.keuanganv2.ui.settings.SettingsScreen
 import id.pribadi.keuanganv2.ui.wallet.WalletFormScreen
 import id.pribadi.keuanganv2.ui.wallet.WalletFormViewModel
 import id.pribadi.keuanganv2.ui.wallet.WalletScreen
@@ -56,6 +59,7 @@ private val tabs = listOf(
     TabDestination("analytics", "Analitik", Icons.Outlined.BarChart, Icons.Filled.BarChart),
     TabDestination("subscriptions", "Langganan", Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
     TabDestination("wallet", "Dompet", Icons.Outlined.Wallet, Icons.Filled.Wallet),
+    TabDestination("settings", "Lainnya", Icons.Outlined.Settings, Icons.Filled.Settings),
 )
 
 @Composable
@@ -227,6 +231,9 @@ fun FinanceApp() {
                     onEdit = { id -> navController.navigate("wallet/$id/edit") },
                     viewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = WalletViewModel.Factory),
                 )
+            }
+            composable("settings") {
+                SettingsScreen()
             }
             composable("wallet/new") {
                 val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
