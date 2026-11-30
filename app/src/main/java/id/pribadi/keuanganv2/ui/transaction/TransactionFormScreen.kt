@@ -34,7 +34,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.pribadi.keuanganv2.data.TransactionType
+import id.pribadi.keuanganv2.ui.components.rememberMaskedField
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
+import id.pribadi.keuanganv2.util.formatAmountInput
+import id.pribadi.keuanganv2.util.formatDateTyping
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -110,6 +113,11 @@ fun TransactionFormScreen(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            val (amountField, onAmountFieldChange) = rememberMaskedField(
+                value = amount,
+                onValueChange = viewModel::onAmountChange,
+                mask = { formatAmountInput(it) },
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -126,8 +134,8 @@ fun TransactionFormScreen(
                     color = FinanceColors.Accent,
                 )
                 androidx.compose.foundation.text.BasicTextField(
-                    value = amount,
-                    onValueChange = viewModel::onAmountChange,
+                    value = amountField,
+                    onValueChange = onAmountFieldChange,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
@@ -213,9 +221,14 @@ fun TransactionFormScreen(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            OutlinedTextField(
+            val (dateField, onDateFieldChange) = rememberMaskedField(
                 value = date,
                 onValueChange = viewModel::onDateChange,
+                mask = { formatDateTyping(it) },
+            )
+            OutlinedTextField(
+                value = dateField,
+                onValueChange = onDateFieldChange,
                 singleLine = true,
                 placeholder = {
                     Text(

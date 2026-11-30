@@ -61,9 +61,14 @@ fun FinanceApp() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
+    val isTabRoute = tabs.any { it.route == currentRoute }
+
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            // Bottom bar hanya pada layar tab; form tampil penuh tanpa bar,
+            // sejalan dengan layar stack di versi React Native.
+            if (isTabRoute) {
+                NavigationBar {
                 tabs.forEach { tab ->
                     val selected = currentRoute == tab.route
                     NavigationBarItem(
@@ -83,6 +88,7 @@ fun FinanceApp() {
                         },
                         label = { Text(tab.label) },
                     )
+                }
                 }
             }
         },

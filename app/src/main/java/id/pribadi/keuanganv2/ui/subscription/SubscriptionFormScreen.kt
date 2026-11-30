@@ -34,8 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.pribadi.keuanganv2.data.TransactionType
+import id.pribadi.keuanganv2.ui.components.rememberMaskedField
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
+import id.pribadi.keuanganv2.util.formatAmountInput
 import id.pribadi.keuanganv2.util.formatDateDisplay
+import id.pribadi.keuanganv2.util.formatDateTyping
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -94,6 +97,11 @@ fun SubscriptionFormScreen(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            val (amountField, onAmountFieldChange) = rememberMaskedField(
+                value = state.amount,
+                onValueChange = viewModel::onAmountChange,
+                mask = { formatAmountInput(it) },
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -110,8 +118,8 @@ fun SubscriptionFormScreen(
                     color = FinanceColors.Accent,
                 )
                 androidx.compose.foundation.text.BasicTextField(
-                    value = state.amount,
-                    onValueChange = viewModel::onAmountChange,
+                    value = amountField,
+                    onValueChange = onAmountFieldChange,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
@@ -191,9 +199,14 @@ fun SubscriptionFormScreen(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            OutlinedTextField(
+            val (dueDateField, onDueDateFieldChange) = rememberMaskedField(
                 value = state.nextDueDate,
                 onValueChange = viewModel::onNextDueDateChange,
+                mask = { formatDateTyping(it) },
+            )
+            OutlinedTextField(
+                value = dueDateField,
+                onValueChange = onDueDateFieldChange,
                 singleLine = true,
                 placeholder = {
                     Text("DD/MM/YYYY", color = MaterialTheme.colorScheme.onSurfaceVariant)
