@@ -2,6 +2,11 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
 
+## [0.13.1] - 2026-12-01
+
+### Fixed
+- Double screen kambuh pada rute pinjaman: tiga rute (`loans`, `loan/new`, `loan/{id}/edit`) ditambahkan setelah sweeping OpaqueScreen dan luput dibungkus, sehingga layar belakang tembus saat transisi. Kini dibungkus + test penjaga struktur (`FinanceAppNavStructureTest`) yang gagal bila ada rute composable tanpa OpaqueScreen
+
 ## [0.13.0] - 2026-12-01
 
 ### Added
