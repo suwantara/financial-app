@@ -155,10 +155,15 @@ fun downloadAndPromptInstall(context: Context, downloadUrl: String) {
             }
         }
     }
+    // RECEIVER_EXPORTED memang diperlukan: ACTION_DOWNLOAD_COMPLETE dikirim
+    // oleh com.android.providers.downloads (UID tersendiri, bukan system
+    // UID), sehingga receiver NOT_EXPORTED tidak pernah menerimanya. Aman
+    // karena action ini protected broadcast — aplikasi lain tidak dapat
+    // memalsukannya.
     ContextCompat.registerReceiver(
         context,
         receiver,
         IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-        ContextCompat.RECEIVER_NOT_EXPORTED,
+        ContextCompat.RECEIVER_EXPORTED,
     )
 }
