@@ -33,6 +33,12 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    buildFeatures {
+        // BuildConfig.VERSION_NAME dipakai footer Lainnya agar penguji
+        // bisa melaporkan versi aplikasi yang dipakainya.
+        buildConfig = true
+    }
+
     signingConfigs {
         create("release") {
             if (releaseStorePath != null) {

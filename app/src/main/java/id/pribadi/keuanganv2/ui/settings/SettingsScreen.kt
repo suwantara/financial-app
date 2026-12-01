@@ -162,7 +162,7 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
         }
 
         Text(
-            text = "KENDALI · VERSI KOTLIN",
+            text = "KENDALI · v${id.pribadi.keuanganv2.BuildConfig.VERSION_NAME}",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp,
