@@ -265,6 +265,55 @@ private fun SummaryCard(state: HomeUiState, reducedMotion: Boolean) {
         state.budgetRupiah?.takeIf { it > 0 }?.let { budget ->
             BudgetMeter(limitRupiah = budget, spentRupiah = state.expenseRupiah)
         }
+
+        // Hutang/piutang dipisah dari saldo tunai: angka di atas adalah
+        // uang yang benar-benar dimiliki, kewajiban/klaim pinjaman hanya
+        // informasi di bawahnya agar tidak salah persepsi.
+        if (state.hutangSisaRupiah > 0 || state.piutangSisaRupiah > 0) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(FinanceColors.OnAccentLine, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                LoanInfoLine(
+                    label = "Hutang sisa",
+                    value = "−${formatRupiah(state.hutangSisaRupiah)}",
+                    valueColor = FinanceColors.OnAccent,
+                )
+                LoanInfoLine(
+                    label = "Piutang sisa",
+                    value = "+${formatRupiah(state.piutangSisaRupiah)}",
+                    valueColor = FinanceColors.OnAccent,
+                )
+                Text(
+                    text = "Di luar saldo tunai",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = FinanceColors.OnAccentMuted,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoanInfoLine(label: String, value: String, valueColor: Color) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = FinanceColors.OnAccentMuted,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = valueColor,
+        )
     }
 }
 

@@ -67,6 +67,7 @@ data class SubscriptionEntity(
         // NULL diperlakukan berbeda oleh SQLite, jadi transaksi biasa
         // (subscription_id null) tidak bentrok dengan indeks unik ini.
         Index(value = ["subscription_id", "subscription_due_date"], unique = true),
+        Index("loan_id"),
     ],
 )
 data class TransactionEntity(
@@ -81,6 +82,8 @@ data class TransactionEntity(
     @ColumnInfo(name = "note") val note: String?,
     @ColumnInfo(name = "subscription_id") val subscriptionId: String?,
     @ColumnInfo(name = "subscription_due_date") val subscriptionDueDate: String?,
+    /** Pinjaman sumber dana (pengeluaran memakai dana hutang / cicilan). */
+    @ColumnInfo(name = "loan_id") val loanId: String? = null,
     @ColumnInfo(name = "created_at") val createdAt: String,
     @ColumnInfo(name = "updated_at") val updatedAt: String,
 )

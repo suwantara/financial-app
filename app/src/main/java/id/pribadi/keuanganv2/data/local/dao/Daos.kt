@@ -130,6 +130,10 @@ interface TransactionDao {
     )
     fun observeCategoryExpenseTotals(from: String, to: String): Flow<List<CategoryExpenseTotal>>
 
+    /** Semua transaksi yang bertag pinjaman (cicilan, pencairan, dana terpakai). */
+    @Query("SELECT * FROM transactions WHERE loan_id IS NOT NULL ORDER BY occurred_at DESC")
+    fun observeLoanTransactions(): Flow<List<TransactionEntity>>
+
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun getById(id: String): TransactionEntity?
 

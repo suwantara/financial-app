@@ -7,6 +7,7 @@ import id.pribadi.keuanganv2.util.createId
 import id.pribadi.keuanganv2.util.nowIso
 import id.pribadi.keuanganv2.util.todayIsoDate
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** 'hutang' (saya berutang) | 'piutang' (saya berpiutang) */
 object LoanType {
@@ -83,10 +84,27 @@ class LoanRepository(private val database: FinanceDatabase) {
 
     fun observeLoans(): Flow<List<LoanEntity>> = loanDao.observeAll()
 
+    /** Dana yang sudah dipakai dari tiap pinjaman (pengeluaran bertag). */
+    fun observeSpendingByLoan(): Flow<Map<String, Long>> =
+        transactionDao.observeLoanTransactions().map { tagged ->
+            tagged
+                .filter { it.type == TransactionType.EXPENSE }
+                .groupBy { it.loanId.orEmpty() }
+                .mapValues { (_, rows) -> rows.sumOf { it.amountRupiah } }
+        }
+
     suspend fun getLoan(id: String): LoanEntity? = loanDao.getById(id)
 
-    /** Validasi paritas dengan form; mengembalikan pesan error (null = sukses). */
-    suspend fun saveLoan(id: String?, input: LoanInput): String? {
+    /**
+     * Validasi paritas dengan form; mengembalikan pesan error (null = sukses).
+     * Saat pinjaman baru dibuat, opsional mencatat pencairan dana:
+     * hutang = uang masuk (kredit), piutang = uang keluar (debit).
+     */
+    suspend fun saveLoan(
+        id: String?,
+        input: LoanInput,
+        recordDisbursement: Boolean = false,
+    ): String? {
         if (input.type != LoanType.HUTANG && input.type != LoanType.PIUTANG) {
             return "Jenis pinjaman tidak dikenal."
         }
@@ -140,9 +158,10 @@ class LoanRepository(private val database: FinanceDatabase) {
                 ),
             )
         } else {
+            val newId = createId("loan")
             loanDao.insert(
                 LoanEntity(
-                    id = createId("loan"),
+                    id = newId,
                     type = input.type,
                     name = input.name.trim(),
                     counterparty = input.counterparty.trim(),
@@ -160,8 +179,51 @@ class LoanRepository(private val database: FinanceDatabase) {
                     updatedAt = timestamp,
                 ),
             )
+            if (recordDisbursement) {
+                recordDisbursementTransaction(
+                    loanId = newId,
+                    type = input.type,
+                    principalRupiah = input.principalRupiah,
+                    name = input.name.trim(),
+                )
+            }
         }
         return null
+    }
+
+    /**
+     * Pencairan dana pinjaman sebagai bagian dari arus kas: hutang = uang
+     * masuk ke saldo, piutang = uang keluar dari saldo. Ditag loan_id agar
+     * kartu pinjaman bisa menampilkan dana yang dicairkan.
+     */
+    private suspend fun recordDisbursementTransaction(
+        loanId: String,
+        type: String,
+        principalRupiah: Long,
+        name: String,
+    ) {
+        val isHutang = type == LoanType.HUTANG
+        try {
+            transactionDao.insert(
+                TransactionEntity(
+                    id = createId("trx"),
+                    type = if (isHutang) TransactionType.INCOME else TransactionType.EXPENSE,
+                    amountRupiah = principalRupiah,
+                    title = if (isHutang) "Dana pinjaman $name" else "Memberi pinjaman $name",
+                    categoryId = if (isHutang) "income-other" else "expense-other",
+                    occurredAt = todayIsoDate(),
+                    note = "Pencairan dana pinjaman",
+                    subscriptionId = null,
+                    subscriptionDueDate = null,
+                    loanId = loanId,
+                    createdAt = nowIso(),
+                    updatedAt = nowIso(),
+                ),
+            )
+        } catch (_: Exception) {
+            // Kategori bawaan tidak ada: pinjaman tetap tersimpan, hanya
+            // pencairannya yang tidak tercatat di arus kas.
+        }
     }
 
     /**
@@ -187,6 +249,7 @@ class LoanRepository(private val database: FinanceDatabase) {
                     note = "Cicilan ke-${loan.paidInstallments + 1} dari ${loan.tenorMonths} bulan",
                     subscriptionId = null,
                     subscriptionDueDate = null,
+                    loanId = loan.id,
                     createdAt = nowIso(),
                     updatedAt = nowIso(),
                 ),

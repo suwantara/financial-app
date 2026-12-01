@@ -187,6 +187,44 @@ fun TransactionFormScreen(
             )
         }
 
+        // Sumber dana: hanya untuk pengeluaran, dan hanya bila ada pinjaman
+        // aktif. Default Saldo; memilih pinjaman menandai transaksi dengan
+        // dana hutang sehingga kartu pinjaman bisa menunjukkan terpakainya.
+        val activeHutangLoans by viewModel.activeHutangLoans.collectAsState()
+        val sourceLoanId by viewModel.sourceLoanId.collectAsState()
+        if (type == TransactionType.EXPENSE && activeHutangLoans.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Sumber dana",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SourceChip(
+                        label = "Saldo",
+                        selected = sourceLoanId == null,
+                        onClick = { viewModel.onSourceLoanChange(null) },
+                    )
+                    activeHutangLoans.forEach { loan ->
+                        SourceChip(
+                            label = loan.name,
+                            selected = sourceLoanId == loan.id,
+                            onClick = { viewModel.onSourceLoanChange(loan.id) },
+                        )
+                    }
+                }
+                Text(
+                    text = "Pilih pinjaman bila pengeluaran ini memakai dananya; saldo sendiri tidak terpotong pencatatannya.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "Kategori",
@@ -393,6 +431,32 @@ fun TransactionFormScreen(
             }
         }
     }
+}
+
+@Composable
+private fun SourceChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+        color = if (selected) FinanceColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .background(
+                if (selected) FinanceColors.AccentSoft else MaterialTheme.colorScheme.surfaceContainerHighest,
+                RoundedCornerShape(12.dp),
+            )
+            .border(
+                1.dp,
+                if (selected) FinanceColors.Accent else MaterialTheme.colorScheme.outline,
+                RoundedCornerShape(12.dp),
+            )
+            .padding(horizontal = 13.dp, vertical = 10.dp),
+    )
 }
 
 @Composable

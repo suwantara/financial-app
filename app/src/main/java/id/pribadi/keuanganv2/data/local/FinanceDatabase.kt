@@ -34,7 +34,7 @@ import id.pribadi.keuanganv2.data.local.entity.WalletAccountEntity
         WalletAccountEntity::class,
         LoanEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class FinanceDatabase : RoomDatabase() {
@@ -160,6 +160,17 @@ abstract class FinanceDatabase : RoomDatabase() {
                 db.execSQL(
                     "ALTER TABLE loans ADD COLUMN interest_period TEXT NOT NULL DEFAULT 'tahun'",
                 )
+            }
+        }
+
+        /**
+         * Versi 6: transaksi bisa bertag loan_id (mencatat pengeluaran yang
+         * memakai dana pinjaman, cicilan, dan pencairan dana).
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN loan_id TEXT")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_transactions_loan_id ON transactions(loan_id)")
             }
         }
 

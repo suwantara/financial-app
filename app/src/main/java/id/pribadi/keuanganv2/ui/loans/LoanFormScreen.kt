@@ -354,6 +354,42 @@ fun LoanFormScreen(
             )
         }
 
+        if (!state.isEditing) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Catat pencairan dana",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = if (state.type == LoanType.HUTANG) {
+                            "Uang masuk ${formatRupiah(parseRupiahInput(state.principal) ?: 0L)} ke saldo (kredit)"
+                        } else {
+                            "Uang keluar ${formatRupiah(parseRupiahInput(state.principal) ?: 0L)} dari saldo (debit)"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = state.recordDisbursement,
+                    onCheckedChange = viewModel::onRecordDisbursementChange,
+                    colors = androidx.compose.material3.SwitchDefaults.colors(
+                        checkedTrackColor = FinanceColors.Accent,
+                        checkedThumbColor = FinanceColors.OnAccent,
+                    ),
+                )
+            }
+        }
+
         state.error?.let { message ->
             Text(
                 text = message,

@@ -183,6 +183,7 @@ fun LoansScreen(
             else -> state.loans.forEach { loan ->
                 LoanCard(
                     loan = loan,
+                    spentFromLoan = state.spendingByLoan[loan.id] ?: 0L,
                     onPay = { viewModel.payInstallment(loan.id) },
                     onEdit = { onEdit(loan.id) },
                     onSetSettled = { settled -> viewModel.setSettled(loan.id, settled) },
@@ -256,6 +257,7 @@ private fun FilterChipSmall(
 @Composable
 private fun LoanCard(
     loan: LoanEntity,
+    spentFromLoan: Long,
     onPay: () -> Unit,
     onEdit: () -> Unit,
     onSetSettled: (Boolean) -> Unit,
@@ -342,6 +344,14 @@ private fun LoanCard(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        if (spentFromLoan > 0) {
+            Text(
+                text = "Dana pinjaman terpakai: ${formatRupiahCompact(spentFromLoan)} dari ${formatRupiahCompact(loan.principalRupiah)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = FinanceColors.Accent,
+            )
+        }
 
         when {
             done -> {

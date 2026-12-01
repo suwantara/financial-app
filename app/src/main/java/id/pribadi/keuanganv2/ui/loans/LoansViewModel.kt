@@ -23,6 +23,8 @@ data class LoansUiState(
     val isLoading: Boolean = true,
     val loans: List<LoanEntity> = emptyList(),
     val filter: String = "all",
+    /** Dana pokok yang sudah dipakai per pinjaman (pengeluaran bertag). */
+    val spendingByLoan: Map<String, Long> = emptyMap(),
     val error: String? = null,
     val message: String? = null,
 )
@@ -43,7 +45,8 @@ class LoansViewModel(private val repository: LoanRepository) : ViewModel() {
         _filter,
         _refreshTick,
         _message,
-    ) { loans, filter, _, message ->
+        repository.observeSpendingByLoan(),
+    ) { loans, filter, _, message, spending ->
         LoansUiState(
             isLoading = false,
             loans = when (filter) {
@@ -52,6 +55,7 @@ class LoansViewModel(private val repository: LoanRepository) : ViewModel() {
                 else -> loans
             },
             filter = filter,
+            spendingByLoan = spending,
             error = null,
             message = message,
         )

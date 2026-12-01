@@ -2,6 +2,13 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
 
+## [0.13.0] - 2026-12-01
+
+### Added
+- Pencairan dana pinjaman kini bisa dicatat sebagai arus kas (hutang = uang masuk/kredit, piutang = uang keluar/debit) lewat saklar di form pinjaman baru
+- Form pengeluaran punya pilihan **Sumber dana**: Saldo sendiri atau dana pinjaman aktif; transaksi bertag ke pinjaman tersebut dan kartu pinjaman menampilkan "Dana pinjaman terpakai"
+- Beranda memisahkan **Saldo tunai** dari **Hutang sisa** dan **Piutang sisa** (ditampilkan sebagai info di bawah meter, tidak lagi mencampur perhitungan)
+
 ## [0.12.0] - 2026-12-01
 
 ### Added

@@ -6,12 +6,15 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.glance.appwidget.updateAll
 import id.pribadi.keuanganv2.KeuanganApplication
 import id.pribadi.keuanganv2.data.AttachmentRepository
 import id.pribadi.keuanganv2.data.FinanceRepository
+import id.pribadi.keuanganv2.data.LoanType
 import id.pribadi.keuanganv2.data.TransactionType
 import id.pribadi.keuanganv2.data.local.entity.AttachmentEntity
 import id.pribadi.keuanganv2.data.local.entity.CategoryEntity
+import id.pribadi.keuanganv2.data.local.entity.LoanEntity
 import id.pribadi.keuanganv2.data.local.entity.TransactionEntity
 import id.pribadi.keuanganv2.util.createId
 import id.pribadi.keuanganv2.util.formatAmountInput
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -64,6 +68,28 @@ class TransactionFormViewModel(
 
     private val _type = MutableStateFlow(fixedType ?: TransactionType.EXPENSE)
     val type: StateFlow<String> = _type.asStateFlow()
+
+    /** Pinjaman aktif sebagai opsi sumber dana pengeluaran. */
+    val activeHutangLoans: StateFlow<List<LoanEntity>> =
+        application.loanRepository.observeLoans()
+            .map { loans ->
+                loans.filter {
+                    it.type == LoanType.HUTANG && it.status == "active" && it.paidInstallments < it.tenorMonths
+                }
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = emptyList(),
+            )
+
+    /** Null = pakai saldo sendiri; selain itu = pakai dana pinjaman ini. */
+    private val _sourceLoanId = MutableStateFlow<String?>(null)
+    val sourceLoanId: StateFlow<String?> = _sourceLoanId.asStateFlow()
+
+    fun onSourceLoanChange(loanId: String?) {
+        _sourceLoanId.value = loanId
+    }
 
     private val _amount = MutableStateFlow("")
     val amount: StateFlow<String> = _amount.asStateFlow()
@@ -249,6 +275,11 @@ class TransactionFormViewModel(
                         categoryId = categoryId,
                         occurredAt = date,
                         note = _note.value.trim().ifEmpty { null },
+                        loanId = if (_type.value == TransactionType.EXPENSE) {
+                            _sourceLoanId.value
+                        } else {
+                            null
+                        },
                     )
                     newTransactionId
                 }

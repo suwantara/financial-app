@@ -30,6 +30,9 @@ data class HomeUiState(
     val expenseRupiah: Long = 0,
     val netRupiah: Long = 0,
     val budgetRupiah: Long? = null,
+    /** Hutang & piutang aktif, TIDAK dihitung ke dalam saldo tunai. */
+    val hutangSisaRupiah: Long = 0,
+    val piutangSisaRupiah: Long = 0,
     val recent: List<TransactionWithCategory> = emptyList(),
     /** Langganan aktif dengan tagihan ≤ 30 hari, terurut paling dekat. */
     val dueSoon: List<SubscriptionEntity> = emptyList(),
@@ -68,6 +71,7 @@ class FinanceRepository(
     private val categoryDao = database.categoryDao()
     private val transactionDao = database.transactionDao()
     private val subscriptionDao = database.subscriptionDao()
+    private val loanDao = database.loanDao()
 
     /** Dipakai alur Bayar di TransactionFormViewModel. */
     val subscriptionRepository = SubscriptionRepository(database)
@@ -96,11 +100,25 @@ class FinanceRepository(
         val subscriptionsFlow = subscriptionDao.observeAll()
         val budgetFlow = database.appSettingDao().observeMonthlyBudget()
             .map { text -> text?.toLongOrNull() }
-        return combine(moneyFlow, subscriptionsFlow, budgetFlow) { (totals, transactions), subscriptions, budget ->
+        val loansFlow = loanDao.observeAll()
+        return combine(moneyFlow, subscriptionsFlow, budgetFlow, loansFlow) { (totals, transactions), subscriptions, budget, loans ->
             val dueSoon = subscriptions
                 .filter { it.isActive && daysUntilDate(it.nextDueDate) <= 30 }
                 .sortedBy { it.nextDueDate }
                 .take(3)
+            val active = loans.filter { it.status == "active" }
+            val hutangSisa = active
+                .filter { it.type == "hutang" }
+                .sumOf { loan ->
+                    (loan.totalRupiah - loan.paidInstallments.toLong() * loan.monthlyInstallmentRupiah)
+                        .coerceAtLeast(0L)
+                }
+            val piutangSisa = active
+                .filter { it.type == "piutang" }
+                .sumOf { loan ->
+                    (loan.totalRupiah - loan.paidInstallments.toLong() * loan.monthlyInstallmentRupiah)
+                        .coerceAtLeast(0L)
+                }
             HomeUiState(
                 isLoading = false,
                 year = year,
@@ -109,6 +127,8 @@ class FinanceRepository(
                 expenseRupiah = totals.expense_rupiah,
                 netRupiah = totals.income_rupiah - totals.expense_rupiah,
                 budgetRupiah = budget,
+                hutangSisaRupiah = hutangSisa,
+                piutangSisaRupiah = piutangSisa,
                 recent = transactions,
                 dueSoon = dueSoon,
             )
@@ -191,6 +211,7 @@ class FinanceRepository(
         categoryId: String,
         occurredAt: String,
         note: String?,
+        loanId: String? = null,
     ) {
         val category = categoryDao.getById(categoryId)
             ?: throw IllegalArgumentException("Kategori tidak ditemukan.")
@@ -215,6 +236,7 @@ class FinanceRepository(
                 note = note?.trim()?.ifEmpty { null },
                 subscriptionId = null,
                 subscriptionDueDate = null,
+                loanId = loanId,
                 createdAt = timestamp,
                 updatedAt = timestamp,
             ),

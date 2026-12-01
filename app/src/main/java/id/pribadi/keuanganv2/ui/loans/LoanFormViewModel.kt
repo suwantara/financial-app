@@ -33,6 +33,8 @@ data class LoanFormUiState(
     val interestPeriod: String = InterestPeriod.YEAR,
     val tenor: String = "",
     val installment: String = "",
+    /** Catat pencairan dana sebagai arus kas (hutang = masuk, piutang = keluar). */
+    val recordDisbursement: Boolean = true,
     /** DD/MM/YYYY (ter-mask) seperti form transaksi. */
     val startedAt: String = formatDateInput(todayIsoDate()),
     val note: String = "",
@@ -83,6 +85,10 @@ class LoanFormViewModel(
 
     fun onInterestPeriodChange(period: String) = update {
         it.copy(interestPeriod = period, error = null)
+    }
+
+    fun onRecordDisbursementChange(value: Boolean) = update {
+        it.copy(recordDisbursement = value, error = null)
     }
 
     fun onTenorChange(value: String) = update { it.copy(tenor = value.filter { c -> c.isDigit() }.take(3), error = null) }
@@ -143,6 +149,7 @@ class LoanFormViewModel(
                     startedAt = startedIso,
                     note = state.note.trim().ifEmpty { null },
                 ),
+                recordDisbursement = state.recordDisbursement,
             )
             _uiState.value = _uiState.value.copy(isBusy = false, error = error)
             if (error == null) onSaved()
