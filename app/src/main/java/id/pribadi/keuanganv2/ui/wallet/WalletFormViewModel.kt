@@ -93,6 +93,9 @@ class WalletFormViewModel(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isBusy = true, error = null)
             val state = _uiState.value
+            // Data jaringan & masa berlaku hanya untuk kartu; tipe lain
+            // dikirim null agar tidak ditolak validasi repository.
+            val isCard = state.type == WalletAccountType.CARD
             val error = repository.saveWalletAccount(
                 id = walletId,
                 input = WalletAccountInput(
@@ -101,9 +104,9 @@ class WalletFormViewModel(
                     accountNumber = state.accountNumber,
                     ownerName = state.ownerName,
                     note = state.note.trim().ifEmpty { null },
-                    cardNetwork = state.cardNetwork,
+                    cardNetwork = if (isCard) state.cardNetwork else null,
                     // State menyimpan digit ("0829"); kirim sebagai MM/YY.
-                    cardExpiry = formatExpiryInput(state.cardExpiry),
+                    cardExpiry = if (isCard) formatExpiryInput(state.cardExpiry) else null,
                 ),
             )
             _uiState.value = _uiState.value.copy(isBusy = false, error = error)

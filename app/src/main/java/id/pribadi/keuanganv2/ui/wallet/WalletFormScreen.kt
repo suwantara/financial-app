@@ -202,13 +202,16 @@ fun WalletFormScreen(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            OutlinedTextField(
-                value = if (state.type == WalletAccountType.CARD) {
-                    formatCardNumber(state.accountNumber)
-                } else {
-                    state.accountNumber
-                },
+            // MaskedField memetakan kursor per digit; tanpa ini mengetik
+            // cepat nomor kartu bisa mengacak urutan digit.
+            val (numberField, onNumberFieldChange) = rememberMaskedField(
+                value = state.accountNumber,
                 onValueChange = viewModel::onAccountNumberChange,
+                mask = { if (state.type == WalletAccountType.CARD) formatCardNumber(it) else it },
+            )
+            OutlinedTextField(
+                value = numberField,
+                onValueChange = onNumberFieldChange,
                 singleLine = true,
                 placeholder = {
                     Text(
@@ -230,9 +233,14 @@ fun WalletFormScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                OutlinedTextField(
-                    value = formatExpiryInput(state.cardExpiry),
+                val (expiryField, onExpiryFieldChange) = rememberMaskedField(
+                    value = state.cardExpiry,
                     onValueChange = viewModel::onCardExpiryChange,
+                    mask = ::formatExpiryInput,
+                )
+                OutlinedTextField(
+                    value = expiryField,
+                    onValueChange = onExpiryFieldChange,
                     singleLine = true,
                     placeholder = {
                         Text("MM/YY", color = MaterialTheme.colorScheme.onSurfaceVariant)
