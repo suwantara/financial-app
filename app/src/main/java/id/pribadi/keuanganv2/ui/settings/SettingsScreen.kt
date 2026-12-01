@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.TextSnippet
@@ -116,6 +117,16 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
                 title = "Anggaran bulanan",
                 summary = "Batas pengeluaran tiap bulan",
                 onClick = { onOpen("settings/budget") },
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            MenuRow(
+                icon = Icons.Outlined.Handshake,
+                title = "Hutang & piutang",
+                summary = "Pinjaman dengan tenor dan bunga",
+                onClick = { onOpen("loans") },
             )
         }
 

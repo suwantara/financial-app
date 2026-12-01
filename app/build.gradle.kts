@@ -14,8 +14,8 @@ android {
         applicationId = "id.pribadi.keuanganv2"
         minSdk = 29
         targetSdk = 37
-        versionCode = 11
-        versionName = "0.10.0"
+        versionCode = 12
+        versionName = "0.11.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -2,6 +2,15 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
 
+## [0.11.0] - 2026-12-01
+
+### Added
+- Hutang & piutang (menu Perencanaan): catat pinjaman dengan pihak, pokok, bunga flat per tahun, tenor, dan cicilan per bulan beserta saran hitung otomatis; rekam cicilan langsung membuat transaksi arus kas dan progres terbayar tampil per pinjaman; lunas otomatis saat semua cicilan terekam
+- Kartu kredit/debit di Dompet: jenis "Kartu" dengan jaringan Visa/Mastercard, nomor 16 digit berkelompok, dan masa berlaku MM/YY; CVV tidak pernah diminta
+
+### Changed
+- Database naik ke versi 4: tabel loans dan kolom kartu pada wallet_accounts (rebuild tanpa CHECK jenis lama)
+
 ## [0.10.0] - 2026-12-01
 
 ### Added

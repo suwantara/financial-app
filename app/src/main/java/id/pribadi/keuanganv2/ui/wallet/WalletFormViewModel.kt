@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import id.pribadi.keuanganv2.KeuanganApplication
+import id.pribadi.keuanganv2.data.CardNetwork
 import id.pribadi.keuanganv2.data.WalletAccountInput
 import id.pribadi.keuanganv2.data.WalletAccountType
 import id.pribadi.keuanganv2.data.WalletRepository
+import id.pribadi.keuanganv2.util.formatExpiryInput
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +23,8 @@ data class WalletFormUiState(
     val accountNumber: String = "",
     val ownerName: String = "",
     val note: String = "",
+    val cardNetwork: String = CardNetwork.VISA,
+    val cardExpiry: String = "",
     val error: String? = null,
     val isBusy: Boolean = false,
 )
@@ -46,6 +50,8 @@ class WalletFormViewModel(
                     accountNumber = account.accountNumber,
                     ownerName = account.ownerName,
                     note = account.note ?: "",
+                    cardNetwork = account.cardNetwork ?: CardNetwork.VISA,
+                    cardExpiry = account.cardExpiry ?: "",
                 )
             }
         }
@@ -60,7 +66,11 @@ class WalletFormViewModel(
     }
 
     fun onAccountNumberChange(value: String) {
-        _uiState.value = _uiState.value.copy(accountNumber = value, error = null)
+        // Nomor kartu ditampilkan berkelompok 4 digit; simpan digit murni.
+        _uiState.value = _uiState.value.copy(
+            accountNumber = value.filter { it.isDigit() }.take(19),
+            error = null,
+        )
     }
 
     fun onOwnerNameChange(value: String) {
@@ -71,17 +81,29 @@ class WalletFormViewModel(
         _uiState.value = _uiState.value.copy(note = value, error = null)
     }
 
+    fun onCardNetworkChange(network: String) {
+        _uiState.value = _uiState.value.copy(cardNetwork = network, error = null)
+    }
+
+    fun onCardExpiryChange(value: String) {
+        _uiState.value = _uiState.value.copy(cardExpiry = value.filter { it.isDigit() }.take(4), error = null)
+    }
+
     fun save() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isBusy = true, error = null)
+            val state = _uiState.value
             val error = repository.saveWalletAccount(
                 id = walletId,
                 input = WalletAccountInput(
-                    name = _uiState.value.name,
-                    type = _uiState.value.type,
-                    accountNumber = _uiState.value.accountNumber,
-                    ownerName = _uiState.value.ownerName,
-                    note = _uiState.value.note.trim().ifEmpty { null },
+                    name = state.name,
+                    type = state.type,
+                    accountNumber = state.accountNumber,
+                    ownerName = state.ownerName,
+                    note = state.note.trim().ifEmpty { null },
+                    cardNetwork = state.cardNetwork,
+                    // State menyimpan digit ("0829"); kirim sebagai MM/YY.
+                    cardExpiry = formatExpiryInput(state.cardExpiry),
                 ),
             )
             _uiState.value = _uiState.value.copy(isBusy = false, error = error)

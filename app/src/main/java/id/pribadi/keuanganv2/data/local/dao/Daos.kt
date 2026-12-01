@@ -11,6 +11,7 @@ import androidx.room.Upsert
 import id.pribadi.keuanganv2.data.local.entity.AppSettingEntity
 import id.pribadi.keuanganv2.data.local.entity.AttachmentEntity
 import id.pribadi.keuanganv2.data.local.entity.CategoryEntity
+import id.pribadi.keuanganv2.data.local.entity.LoanEntity
 import id.pribadi.keuanganv2.data.local.entity.SubscriptionEntity
 import id.pribadi.keuanganv2.data.local.entity.TransactionEntity
 import id.pribadi.keuanganv2.data.local.entity.WalletAccountEntity
@@ -161,6 +162,24 @@ data class TransactionWithCategory(
     @Embedded val transaction: TransactionEntity,
     @ColumnInfo(name = "category_name") val categoryName: String?,
 )
+
+@Dao
+interface LoanDao {
+    @Query("SELECT * FROM loans ORDER BY status ASC, type ASC, created_at DESC")
+    fun observeAll(): Flow<List<LoanEntity>>
+
+    @Query("SELECT * FROM loans WHERE id = :id")
+    suspend fun getById(id: String): LoanEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(loan: LoanEntity)
+
+    @Update
+    suspend fun update(loan: LoanEntity)
+
+    @Query("DELETE FROM loans WHERE id = :id")
+    suspend fun delete(id: String)
+}
 
 @Dao
 interface SubscriptionDao {

@@ -7,12 +7,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import id.pribadi.keuanganv2.data.local.dao.AppSettingDao
 import id.pribadi.keuanganv2.data.local.dao.AttachmentDao
 import id.pribadi.keuanganv2.data.local.dao.CategoryDao
+import id.pribadi.keuanganv2.data.local.dao.LoanDao
 import id.pribadi.keuanganv2.data.local.dao.SubscriptionDao
 import id.pribadi.keuanganv2.data.local.dao.TransactionDao
 import id.pribadi.keuanganv2.data.local.dao.WalletAccountDao
 import id.pribadi.keuanganv2.data.local.entity.AppSettingEntity
 import id.pribadi.keuanganv2.data.local.entity.AttachmentEntity
 import id.pribadi.keuanganv2.data.local.entity.CategoryEntity
+import id.pribadi.keuanganv2.data.local.entity.LoanEntity
 import id.pribadi.keuanganv2.data.local.entity.SubscriptionEntity
 import id.pribadi.keuanganv2.data.local.entity.TransactionEntity
 import id.pribadi.keuanganv2.data.local.entity.WalletAccountEntity
@@ -30,8 +32,9 @@ import id.pribadi.keuanganv2.data.local.entity.WalletAccountEntity
         AttachmentEntity::class,
         AppSettingEntity::class,
         WalletAccountEntity::class,
+        LoanEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class FinanceDatabase : RoomDatabase() {
@@ -41,6 +44,7 @@ abstract class FinanceDatabase : RoomDatabase() {
     abstract fun attachmentDao(): AttachmentDao
     abstract fun appSettingDao(): AppSettingDao
     abstract fun walletAccountDao(): WalletAccountDao
+    abstract fun loanDao(): LoanDao
 
     companion object {
         const val NAME = "financialapp.db"
@@ -76,6 +80,71 @@ abstract class FinanceDatabase : RoomDatabase() {
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP INDEX IF EXISTS wallet_accounts_created_idx")
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_wallet_accounts_created_at ON wallet_accounts(created_at)",
+                )
+            }
+        }
+
+        /**
+         * Versi 4: fitur hutang/piutang (tabel loans) dan kartu kredit/debit
+         * di dompet. wallet_accounts dibangun ulang untuk melepas CHECK
+         * (type IN ('bank','ewallet')) dari migrasi 1->2 agar 'card'
+         * diterima, sekaligus menambah kolom kartu.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS loans (
+                      id TEXT PRIMARY KEY NOT NULL,
+                      type TEXT NOT NULL,
+                      name TEXT NOT NULL,
+                      counterparty TEXT NOT NULL,
+                      principal_rupiah INTEGER NOT NULL,
+                      interest_rate_percent REAL NOT NULL,
+                      tenor_months INTEGER NOT NULL,
+                      monthly_installment_rupiah INTEGER NOT NULL,
+                      total_rupiah INTEGER NOT NULL,
+                      started_at TEXT NOT NULL,
+                      paid_installments INTEGER NOT NULL,
+                      status TEXT NOT NULL,
+                      note TEXT,
+                      created_at TEXT NOT NULL,
+                      updated_at TEXT NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_loans_type ON loans(type)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_loans_status ON loans(status)")
+                db.execSQL("ALTER TABLE wallet_accounts ADD COLUMN card_network TEXT")
+                db.execSQL("ALTER TABLE wallet_accounts ADD COLUMN card_expiry TEXT")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS wallet_accounts_new (
+                      id TEXT PRIMARY KEY NOT NULL,
+                      name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+                      type TEXT NOT NULL,
+                      account_number TEXT NOT NULL CHECK (length(account_number) BETWEEN 4 AND 30),
+                      owner_name TEXT NOT NULL CHECK (length(trim(owner_name)) > 0),
+                      note TEXT,
+                      created_at TEXT NOT NULL,
+                      updated_at TEXT NOT NULL,
+                      card_network TEXT,
+                      card_expiry TEXT
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO wallet_accounts_new
+                      (id, name, type, account_number, owner_name, note, created_at, updated_at, card_network, card_expiry)
+                    SELECT id, name, type, account_number, owner_name, note, created_at, updated_at, card_network, card_expiry
+                    FROM wallet_accounts
+                    """.trimIndent(),
+                )
+                db.execSQL("DROP TABLE wallet_accounts")
+                db.execSQL("ALTER TABLE wallet_accounts_new RENAME TO wallet_accounts")
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS index_wallet_accounts_created_at ON wallet_accounts(created_at)",
                 )

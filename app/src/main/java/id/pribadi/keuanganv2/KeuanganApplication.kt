@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.Room
 import id.pribadi.keuanganv2.data.AttachmentRepository
 import id.pribadi.keuanganv2.data.FinanceRepository
+import id.pribadi.keuanganv2.data.LoanRepository
 import id.pribadi.keuanganv2.data.SubscriptionRepository
 import id.pribadi.keuanganv2.data.WalletRepository
 import id.pribadi.keuanganv2.data.local.FinanceDatabase
@@ -16,8 +17,7 @@ class KeuanganApplication : Application() {
 
     val database: FinanceDatabase by lazy {
         Room.databaseBuilder(this, FinanceDatabase::class.java, FinanceDatabase.NAME)
-            .addMigrations(FinanceDatabase.MIGRATION_1_2)
-            .addMigrations(FinanceDatabase.MIGRATION_1_2, FinanceDatabase.MIGRATION_2_3)
+            .addMigrations(FinanceDatabase.MIGRATION_1_2, FinanceDatabase.MIGRATION_2_3, FinanceDatabase.MIGRATION_3_4)
             .addCallback(FinanceDatabase.SeedCallback)
             .build()
     }
@@ -40,5 +40,9 @@ class KeuanganApplication : Application() {
 
     val walletRepository: WalletRepository by lazy {
         WalletRepository(database)
+    }
+
+    val loanRepository: LoanRepository by lazy {
+        LoanRepository(database)
     }
 }

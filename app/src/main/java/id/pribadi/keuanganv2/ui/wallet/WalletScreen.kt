@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Visibility
@@ -265,9 +266,23 @@ private fun WalletCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isCard = account.type == WalletAccountType.CARD
     val isBank = account.type == WalletAccountType.BANK
-    val tileBackground = if (isBank) FinanceColors.LavenderSoft else FinanceColors.AccentSoft
-    val tileTint = if (isBank) FinanceColors.Lavender else FinanceColors.Accent
+    val tileBackground = when {
+        isCard -> FinanceColors.NegativeSoft
+        isBank -> FinanceColors.LavenderSoft
+        else -> FinanceColors.AccentSoft
+    }
+    val tileTint = when {
+        isCard -> FinanceColors.Negative
+        isBank -> FinanceColors.Lavender
+        else -> FinanceColors.Accent
+    }
+    val badge = when {
+        isCard -> account.cardNetwork?.uppercase() ?: "KARTU"
+        isBank -> "BANK"
+        else -> "E-WALLET"
+    }
     val numberShown = if (numbersVisible) {
         formatAccountNumberDisplay(account.accountNumber)
     } else {
@@ -299,7 +314,11 @@ private fun WalletCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = if (isBank) Icons.Filled.Business else Icons.Filled.Wallet,
+                    imageVector = when {
+                        isCard -> Icons.Filled.CreditCard
+                        isBank -> Icons.Filled.Business
+                        else -> Icons.Filled.Wallet
+                    },
                     contentDescription = null,
                     tint = tileTint,
                     modifier = Modifier.size(20.dp),
@@ -318,7 +337,7 @@ private fun WalletCard(
                     maxLines = 1,
                 )
                 Text(
-                    text = if (isBank) "BANK" else "E-WALLET",
+                    text = badge,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp,
@@ -355,6 +374,15 @@ private fun WalletCard(
                 copyLabel = "Salin nomor ${account.name}",
                 onCopy = { onCopy(account.accountNumber, "number") },
             )
+            if (isCard) {
+                CopyRow(
+                    label = "Berlaku sampai",
+                    value = account.cardExpiry ?: "-",
+                    copied = copied?.field == "expiry",
+                    copyLabel = "Salin masa berlaku ${account.name}",
+                    onCopy = { onCopy(account.cardExpiry ?: "", "expiry") },
+                )
+            }
             account.note?.let { note ->
                 Text(
                     text = note,

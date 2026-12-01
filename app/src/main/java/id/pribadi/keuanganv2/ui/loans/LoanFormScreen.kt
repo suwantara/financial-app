@@ -1,0 +1,346 @@
+package id.pribadi.keuanganv2.ui.loans
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import id.pribadi.keuanganv2.data.LoanType
+import id.pribadi.keuanganv2.data.calculateLoan
+import id.pribadi.keuanganv2.ui.components.SettingsSubHeader
+import id.pribadi.keuanganv2.ui.theme.FinanceColors
+import id.pribadi.keuanganv2.util.formatRupiah
+import id.pribadi.keuanganv2.util.formatRupiahCompact
+
+/**
+ * Form pinjaman: jenis (hutang/piutang), pihak, pokok, bunga flat, tenor,
+ * dan cicilan per bulan dengan saran otomatis dari bunga.
+ */
+@Composable
+fun LoanFormScreen(
+    loanId: String?,
+    onBack: () -> Unit,
+    viewModel: LoanFormViewModel,
+) {
+    val state by viewModel.uiState.collectAsState()
+
+    val calculation = calculateLoan(
+        state.principal.toLongOrNull() ?: 0L,
+        state.interestRate.toDoubleOrNull() ?: 0.0,
+        state.tenor.toIntOrNull() ?: 0,
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        SettingsSubHeader(
+            title = if (state.isEditing) "Ubah pinjaman" else "Pinjaman baru",
+            onBack = onBack,
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Jenis",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TypeSegment(
+                    label = "Hutang",
+                    hint = "Saya berutang",
+                    selected = state.type == LoanType.HUTANG,
+                    modifier = Modifier.weight(1f),
+                ) { viewModel.onTypeChange(LoanType.HUTANG) }
+                TypeSegment(
+                    label = "Piutang",
+                    hint = "Diberikan ke orang lain",
+                    selected = state.type == LoanType.PIUTANG,
+                    modifier = Modifier.weight(1f),
+                ) { viewModel.onTypeChange(LoanType.PIUTANG) }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Nama pinjaman",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            OutlinedTextField(
+                value = state.name,
+                onValueChange = viewModel::onNameChange,
+                singleLine = true,
+                placeholder = {
+                    Text(
+                        "Contoh: Kredit motor, Pinjaman renovasi",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Pihak",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            OutlinedTextField(
+                value = state.counterparty,
+                onValueChange = viewModel::onCounterpartyChange,
+                singleLine = true,
+                placeholder = {
+                    Text("Contoh: Bank Andalan, Andi", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Pokok pinjaman",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            OutlinedTextField(
+                value = state.principal,
+                onValueChange = viewModel::onPrincipalChange,
+                singleLine = true,
+                prefix = { Text("Rp ") },
+                placeholder = {
+                    Text("mis. 12000000", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                },
+                shape = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    text = "Bunga / tahun",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                OutlinedTextField(
+                    value = state.interestRate,
+                    onValueChange = viewModel::onInterestRateChange,
+                    singleLine = true,
+                    suffix = { Text("%") },
+                    placeholder = {
+                        Text("0 = tanpa bunga", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    text = "Tenor",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                OutlinedTextField(
+                    value = state.tenor,
+                    onValueChange = viewModel::onTenorChange,
+                    singleLine = true,
+                    suffix = { Text("bln") },
+                    placeholder = {
+                        Text("mis. 24", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        if (calculation.totalRupiah > 0) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = "Estimasi bunga flat: ${formatRupiah(calculation.totalInterestRupiah)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "Total kewajiban: ${formatRupiahCompact(calculation.totalRupiah)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Cicilan per bulan",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "Hitung dari bunga",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = FinanceColors.Accent,
+                    modifier = Modifier.clickable { viewModel.suggestInstallment() },
+                )
+            }
+            OutlinedTextField(
+                value = state.installment,
+                onValueChange = viewModel::onInstallmentChange,
+                singleLine = true,
+                prefix = { Text("Rp ") },
+                placeholder = {
+                    Text("mis. 550000", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                },
+                shape = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Tanggal mulai",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            OutlinedTextField(
+                value = state.startedAt,
+                onValueChange = viewModel::onStartedAtChange,
+                singleLine = true,
+                placeholder = {
+                    Text("DD/MM/YYYY", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                },
+                shape = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        state.error?.let { message ->
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
+        Button(
+            onClick = viewModel::save,
+            enabled = !state.isBusy,
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = FinanceColors.Accent,
+                contentColor = FinanceColors.OnAccent,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+        ) {
+            if (state.isBusy) {
+                CircularProgressIndicator(
+                    color = FinanceColors.OnAccent,
+                    modifier = Modifier.height(20.dp),
+                )
+            } else {
+                Text("Simpan pinjaman", fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TypeSegment(
+    label: String,
+    hint: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onSelect: () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .clickable(onClick = onSelect)
+            .background(
+                if (selected) FinanceColors.AccentSoft else MaterialTheme.colorScheme.surface,
+                RoundedCornerShape(12.dp),
+            )
+            .border(
+                1.dp,
+                if (selected) FinanceColors.Accent else MaterialTheme.colorScheme.outline,
+                RoundedCornerShape(12.dp),
+            )
+            .padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+            color = if (selected) FinanceColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = hint,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}

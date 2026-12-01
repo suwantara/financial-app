@@ -33,9 +33,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.pribadi.keuanganv2.data.CardNetwork
 import id.pribadi.keuanganv2.data.WalletAccountType
 import id.pribadi.keuanganv2.ui.components.rememberMaskedField
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
+import id.pribadi.keuanganv2.util.formatCardNumber
+import id.pribadi.keuanganv2.util.formatExpiryInput
 
 private data class WalletProviderPreset(val name: String, val type: String)
 
@@ -108,12 +111,20 @@ fun WalletFormScreen(
                     selected = state.type == WalletAccountType.E_WALLET,
                     modifier = Modifier.weight(1f),
                 ) { viewModel.onTypeChange(WalletAccountType.E_WALLET) }
+                TypeSegment(
+                    label = "Kartu",
+                    selected = state.type == WalletAccountType.CARD,
+                    modifier = Modifier.weight(1f),
+                ) { viewModel.onTypeChange(WalletAccountType.CARD) }
             }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Nama bank / e-wallet",
+                text = when (state.type) {
+                    WalletAccountType.CARD -> "Nama kartu / bank penerbit"
+                    else -> "Nama bank / e-wallet"
+                },
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -123,53 +134,119 @@ fun WalletFormScreen(
                 onValueChange = viewModel::onNameChange,
                 singleLine = true,
                 placeholder = {
-                    Text("Contoh: BCA, GoPay", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = if (state.type == WalletAccountType.CARD) "Contoh: BCA Visa Gold" else "Contoh: BCA, GoPay",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 },
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                providerPresets.filter { it.type == state.type }.forEach { preset ->
-                    Text(
-                        text = preset.name,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .clickable { viewModel.onNameChange(preset.name) }
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 13.dp, vertical = 10.dp),
-                    )
+            if (state.type != WalletAccountType.CARD) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    providerPresets.filter { it.type == state.type }.forEach { preset ->
+                        Text(
+                            text = preset.name,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .clickable { viewModel.onNameChange(preset.name) }
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp))
+                                .padding(horizontal = 13.dp, vertical = 10.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = "Ketuk chip untuk mengisi cepat; penyedia lain diketik manual.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        if (state.type == WalletAccountType.CARD) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Jaringan kartu",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TypeSegment(
+                        label = "Visa",
+                        selected = state.cardNetwork == CardNetwork.VISA,
+                        modifier = Modifier.weight(1f),
+                    ) { viewModel.onCardNetworkChange(CardNetwork.VISA) }
+                    TypeSegment(
+                        label = "Mastercard",
+                        selected = state.cardNetwork == CardNetwork.MASTERCARD,
+                        modifier = Modifier.weight(1f),
+                    ) { viewModel.onCardNetworkChange(CardNetwork.MASTERCARD) }
                 }
             }
-            Text(
-                text = "Ketuk chip untuk mengisi cepat; penyedia lain diketik manual.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = if (state.type == WalletAccountType.BANK) "Nomor rekening" else "Nomor HP / ID e-wallet",
+                text = when (state.type) {
+                    WalletAccountType.CARD -> "Nomor kartu"
+                    WalletAccountType.BANK -> "Nomor rekening"
+                    else -> "Nomor HP / ID e-wallet"
+                },
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             OutlinedTextField(
-                value = state.accountNumber,
+                value = if (state.type == WalletAccountType.CARD) {
+                    formatCardNumber(state.accountNumber)
+                } else {
+                    state.accountNumber
+                },
                 onValueChange = viewModel::onAccountNumberChange,
                 singleLine = true,
                 placeholder = {
-                    Text("Angka saja, 4 sampai 30 digit", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = if (state.type == WalletAccountType.CARD) "16 digit di depan kartu" else "Angka saja, 4 sampai 30 digit",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 },
                 shape = RoundedCornerShape(12.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+
+        if (state.type == WalletAccountType.CARD) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Masa berlaku",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                OutlinedTextField(
+                    value = formatExpiryInput(state.cardExpiry),
+                    onValueChange = viewModel::onCardExpiryChange,
+                    singleLine = true,
+                    placeholder = {
+                        Text("MM/YY", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = "CVV tidak diminta dan tidak disimpan. Kartu hanya disimpan nomor, jaringan, dan masa berlakunya.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

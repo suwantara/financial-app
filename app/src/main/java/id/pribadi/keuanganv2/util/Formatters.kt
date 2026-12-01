@@ -76,6 +76,20 @@ fun percentChange(current: Long, previous: Long): Int? {
     return Math.round(change).toInt()
 }
 
+/** Mask nomor kartu saat mengetik: "1234567812345678" menjadi "1234 5678 1234 5678". */
+fun formatCardNumber(value: String): String =
+    value.filter { it.isDigit() }.take(19).chunked(4).joinToString(" ")
+
+/** Mask masa berlaku kartu saat mengetik: "0827" menjadi "08/27". */
+fun formatExpiryInput(value: String): String {
+    val digits = value.filter { it.isDigit() }.take(4)
+    return if (digits.length <= 2) digits else "${digits.take(2)}/${digits.substring(2)}"
+}
+
+/** "MM/YY" valid bila bulan 01-12 dan tahun dua digit. */
+fun isValidCardExpiry(value: String): Boolean =
+    Regex("^(0[1-9]|1[0-2])/\\d{2}$").matches(value.trim())
+
 /** Kelompokkan nomor rekening per empat digit untuk tampilan: "1234 5678 90". */
 fun formatAccountNumberDisplay(value: String): String =
     value.replace(Regex("(\\d{4})(?=\\d)"), "$1 ")

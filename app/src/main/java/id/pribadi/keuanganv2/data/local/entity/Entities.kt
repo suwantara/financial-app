@@ -125,11 +125,44 @@ data class AppSettingEntity(
 data class WalletAccountEntity(
     @PrimaryKey val id: String,
     @ColumnInfo(name = "name") val name: String,
-    /** 'bank' | 'ewallet' */
+    /** 'bank' | 'ewallet' | 'card' */
     @ColumnInfo(name = "type") val type: String,
     /** Digit murni; spasi dan strip dibuang saat simpan. */
     @ColumnInfo(name = "account_number") val accountNumber: String,
     @ColumnInfo(name = "owner_name") val ownerName: String,
+    @ColumnInfo(name = "note") val note: String?,
+    @ColumnInfo(name = "created_at") val createdAt: String,
+    @ColumnInfo(name = "updated_at") val updatedAt: String,
+    /** 'visa' | 'mastercard' — hanya untuk type = 'card'. */
+    @ColumnInfo(name = "card_network") val cardNetwork: String? = null,
+    /** MM/YY masa berlaku kartu; hanya untuk type = 'card'. */
+    @ColumnInfo(name = "card_expiry") val cardExpiry: String? = null,
+)
+
+/**
+ * Pinjaman: hutang (saya berutang) atau piutang (saya berpiutang) dengan
+ * tenor dan bunga flat per tahun. Cicilan direkam sebagai transaksi biasa
+ * (pengeluaran untuk hutang, pemasukan untuk piutang) oleh repository.
+ */
+@Entity(tableName = "loans", indices = [Index("type"), Index("status")])
+data class LoanEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "type") val type: String,
+    @ColumnInfo(name = "name") val name: String,
+    /** Pihak lain: bank, koperasi, teman, kerabat. */
+    @ColumnInfo(name = "counterparty") val counterparty: String,
+    @ColumnInfo(name = "principal_rupiah") val principalRupiah: Long,
+    /** Bunga flat per tahun dalam persen; 0 = tanpa bunga. */
+    @ColumnInfo(name = "interest_rate_percent") val interestRatePercent: Double,
+    @ColumnInfo(name = "tenor_months") val tenorMonths: Int,
+    @ColumnInfo(name = "monthly_installment_rupiah") val monthlyInstallmentRupiah: Long,
+    /** Total kewajiban = pokok + estimasi bunga flat selama tenor. */
+    @ColumnInfo(name = "total_rupiah") val totalRupiah: Long,
+    /** YYYY-MM-DD pencairan/jatuh tempo cicilan pertama. */
+    @ColumnInfo(name = "started_at") val startedAt: String,
+    @ColumnInfo(name = "paid_installments") val paidInstallments: Int,
+    /** 'active' | 'settled' */
+    @ColumnInfo(name = "status") val status: String,
     @ColumnInfo(name = "note") val note: String?,
     @ColumnInfo(name = "created_at") val createdAt: String,
     @ColumnInfo(name = "updated_at") val updatedAt: String,

@@ -50,6 +50,10 @@ import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import id.pribadi.keuanganv2.ui.analytics.AnalyticsScreen
 import id.pribadi.keuanganv2.ui.analytics.AnalyticsViewModel
+import id.pribadi.keuanganv2.ui.loans.LoanFormScreen
+import id.pribadi.keuanganv2.ui.loans.LoanFormViewModel
+import id.pribadi.keuanganv2.ui.loans.LoansScreen
+import id.pribadi.keuanganv2.ui.loans.LoansViewModel
 import id.pribadi.keuanganv2.ui.subscription.SubscriptionsViewModel
 import id.pribadi.keuanganv2.ui.subscription.SubscriptionsScreen
 import id.pribadi.keuanganv2.ui.subscription.SubscriptionFormScreen
@@ -392,6 +396,47 @@ fun FinanceApp(
                 OpaqueScreen {
                     BudgetSettingsScreen(onBack = { navController.popBackStack() })
                 }
+            }
+            composable("loans") {
+                LoansScreen(
+                    onCreate = { navController.navigate("loan/new") },
+                    onEdit = { id -> navController.navigate("loan/$id/edit") },
+                    viewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = LoansViewModel.Factory),
+                )
+            }
+            composable("loan/new") {
+                LoanFormScreen(
+                    loanId = null,
+                    onBack = { navController.popBackStack() },
+                    viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                        factory = LoanFormViewModel.factory(
+                            application = androidx.compose.ui.platform.LocalContext.current.applicationContext
+                                as id.pribadi.keuanganv2.KeuanganApplication,
+                            loanId = null,
+                            onSaved = { navController.popBackStack() },
+                        ),
+                    ),
+                )
+            }
+            composable(
+                route = "loan/{id}/edit",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
+                        as id.pribadi.keuanganv2.KeuanganApplication
+                val loanId = entry.arguments?.getString("id") ?: ""
+                LoanFormScreen(
+                    loanId = loanId,
+                    onBack = { navController.popBackStack() },
+                    viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                        key = loanId,
+                        factory = LoanFormViewModel.factory(
+                            application = app,
+                            loanId = loanId,
+                            onSaved = { navController.popBackStack() },
+                        ),
+                    ),
+                )
             }
             composable("settings/categories") {
                 OpaqueScreen {
