@@ -1,5 +1,6 @@
 package id.pribadi.keuanganv2.ui.settings
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,16 +13,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.TextSnippet
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,25 +38,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.pribadi.keuanganv2.ui.backup.BackupScreen
 import id.pribadi.keuanganv2.ui.backup.BackupViewModel
-import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import androidx.lifecycle.viewmodel.compose.viewModel
-import android.content.Context
 
 /**
- * Layar Lainnya: menu berkelompok per fungsi, tiap baris membuka layar
- * submenu tersendiri (pengingat, kunci, kategori, backup).
+ * Layar Lainnya: menu pengaturan berkelompok per fungsi. Tiap baris
+ * membuka layar submenu tersendiri.
  */
 @Composable
-fun SettingsScreen(
-    onOpen: (String) -> Unit,
-    backupViewModel: BackupViewModel = viewModel(factory = BackupViewModel.Factory),
-) {
+fun SettingsScreen(onOpen: (String) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     var lockEnabled by remember { mutableStateOf(prefs.getBoolean("app_lock_enabled", false)) }
@@ -85,43 +85,58 @@ fun SettingsScreen(
             )
         }
 
-        SectionLabel("KEAMANAN")
+        // ===== KEAMANAN =====
+        SectionLabel("Keamanan")
         SettingsCard {
             MenuRow(
-                icon = { Icon(Icons.Outlined.Lock, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(19.dp)) },
+                icon = Icons.Outlined.Lock,
                 title = "Kunci aplikasi",
                 summary = if (lockEnabled) "Aktif" else "Nonaktif",
                 onClick = { onOpen("settings/lock") },
             )
         }
 
-        SectionLabel("PENGINGAT")
+        // ===== PENGINGAT =====
+        SectionLabel("Pengingat")
         SettingsCard {
             MenuRow(
-                icon = { Icon(Icons.Outlined.Notifications, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(19.dp)) },
+                icon = Icons.Outlined.Notifications,
                 title = "Pengingat tagihan",
                 summary = if (remindersEnabled) "Aktif harian" else "Nonaktif",
                 onClick = { onOpen("settings/reminders") },
             )
         }
 
-        SectionLabel("DATA & CADANGAN")
+        // ===== DATA & CADANGAN =====
+        SectionLabel("Data & cadangan")
         SettingsCard {
             MenuRow(
-                icon = { Icon(Icons.Outlined.Category, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(19.dp)) },
+                icon = Icons.Outlined.Category,
                 title = "Kategori",
                 summary = "Kelola daftar kategori",
                 onClick = { onOpen("settings/categories") },
             )
-            Spacer(modifier = Modifier.height(1.dp).background(MaterialTheme.colorScheme.outlineVariant).fillMaxWidth())
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
             MenuRow(
-                icon = { Icon(Icons.Outlined.Backup, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(19.dp)) },
+                icon = Icons.Outlined.Backup,
                 title = "Backup & pemulihan",
                 summary = "File .kfb terenkripsi",
                 onClick = { onOpen("settings/backup") },
             )
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            MenuRow(
+                icon = Icons.Outlined.TextSnippet,
+                title = "Export CSV",
+                summary = "Semua transaksi ke spreadsheet",
+                onClick = { onOpen("settings/csv") },
+            )
         }
-        BackupScreen(backupViewModel)
 
         Text(
             text = "KEUANGAN PRIBADI · VERSI KOTLIN",
@@ -134,31 +149,10 @@ fun SettingsScreen(
     }
 }
 
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = 1.2.sp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-@Composable
-private fun SettingsCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)),
-    ) {
-        content()
-    }
-}
-
+/** Baris menu dengan ikon, judul, ringkasan status, dan chevron kanan. */
 @Composable
 private fun MenuRow(
-    icon: @Composable () -> Unit,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     summary: String,
     onClick: () -> Unit,
@@ -167,17 +161,22 @@ private fun MenuRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick, onClickLabel = title)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 4.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp)),
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(13.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            icon()
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(19.dp),
+            )
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -192,11 +191,28 @@ private fun MenuRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
     }
+}
+
+/** Kartu pembungkus satu kelompok baris menu. */
+@Composable
+private fun SettingsCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)),
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = 1.2.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
