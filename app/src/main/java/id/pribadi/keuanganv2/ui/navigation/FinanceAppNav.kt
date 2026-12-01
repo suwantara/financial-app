@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -38,6 +39,11 @@ import id.pribadi.keuanganv2.ui.subscription.SubscriptionFormScreen
 import id.pribadi.keuanganv2.ui.subscription.SubscriptionFormViewModel
 import id.pribadi.keuanganv2.ui.subscription.SubscriptionPaymentScreen
 import id.pribadi.keuanganv2.ui.settings.SettingsScreen
+import id.pribadi.keuanganv2.ui.settings.AppLockSettingsScreen
+import id.pribadi.keuanganv2.ui.settings.ReminderSettingsScreen
+import id.pribadi.keuanganv2.ui.settings.CategorySettingsScreen
+import id.pribadi.keuanganv2.ui.backup.BackupScreen
+import id.pribadi.keuanganv2.ui.backup.BackupViewModel
 import id.pribadi.keuanganv2.ui.wallet.WalletFormScreen
 import id.pribadi.keuanganv2.ui.wallet.WalletFormViewModel
 import id.pribadi.keuanganv2.ui.wallet.WalletScreen
@@ -234,6 +240,19 @@ fun FinanceApp() {
             }
             composable("settings") {
                 SettingsScreen(onOpen = { route -> navController.navigate(route) })
+            }
+            composable("settings/lock") {
+                AppLockSettingsScreen(onBack = { navController.popBackStack() })
+            }
+            composable("settings/reminders") {
+                ReminderSettingsScreen(onBack = { navController.popBackStack() })
+            }
+            composable("settings/categories") {
+                CategorySettingsScreen(onBack = { navController.popBackStack() })
+            }
+            composable("settings/backup") {
+                val viewModel: BackupViewModel = viewModel(factory = BackupViewModel.Factory)
+                BackupScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
             }
             composable("wallet/new") {
                 val app = androidx.compose.ui.platform.LocalContext.current.applicationContext

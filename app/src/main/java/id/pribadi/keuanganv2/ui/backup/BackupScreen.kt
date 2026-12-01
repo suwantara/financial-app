@@ -44,7 +44,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 
 @Composable
-fun BackupScreen(viewModel: BackupViewModel) {
+fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit = {}) {
     val state by viewModel.uiState.collectAsState()
     var exportPassphrase by remember { mutableStateOf("") }
     var exportConfirm by remember { mutableStateOf("") }
