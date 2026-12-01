@@ -2,6 +2,11 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
 
+## [0.9.1] - 2026-12-01
+
+### Fixed
+- Editor anggaran bulanan kembali. Kartu anggaran hilang saat restrukturisasi layar Lainnya (regresi yang membuat klaim 0.8.0 tidak terpenuhi); sekarang menjadi sub-layar di grup Perencanaan: isi batas, simpan/hapus, dan meter pemakaian tampil di kartu saldo Beranda
+
 ## [0.9.0] - 2026-12-01
 
 ### Added

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.TextSnippet
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -104,6 +105,17 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
                 title = "Pengingat tagihan",
                 summary = if (remindersEnabled) "Aktif harian" else "Nonaktif",
                 onClick = { onOpen("settings/reminders") },
+            )
+        }
+
+        // ===== PERENCANAAN =====
+        SectionLabel("Perencanaan")
+        SettingsCard {
+            MenuRow(
+                icon = Icons.Outlined.Savings,
+                title = "Anggaran bulanan",
+                summary = "Batas pengeluaran tiap bulan",
+                onClick = { onOpen("settings/budget") },
             )
         }
 

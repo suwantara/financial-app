@@ -55,6 +55,7 @@ import id.pribadi.keuanganv2.ui.settings.SettingsScreen
 import id.pribadi.keuanganv2.ui.settings.AppLockSettingsScreen
 import id.pribadi.keuanganv2.ui.settings.ReminderSettingsScreen
 import id.pribadi.keuanganv2.ui.settings.CategorySettingsScreen
+import id.pribadi.keuanganv2.ui.settings.BudgetSettingsScreen
 import id.pribadi.keuanganv2.ui.settings.CsvExportScreen
 import id.pribadi.keuanganv2.ui.backup.BackupScreen
 import id.pribadi.keuanganv2.ui.backup.BackupViewModel
@@ -367,6 +368,11 @@ fun FinanceApp() {
             composable("settings/reminders") {
                 OpaqueScreen {
                     ReminderSettingsScreen(onBack = { navController.popBackStack() })
+                }
+            }
+            composable("settings/budget") {
+                OpaqueScreen {
+                    BudgetSettingsScreen(onBack = { navController.popBackStack() })
                 }
             }
             composable("settings/categories") {
