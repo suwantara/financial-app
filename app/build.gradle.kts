@@ -42,7 +42,9 @@ android {
     signingConfigs {
         create("release") {
             if (releaseStorePath != null) {
-                storeFile = file(releaseStorePath)
+                // rootProject.file: path "release-key.jks" di keystore.properties
+                // dihitung dari root proyek, bukan folder modul app/.
+                storeFile = rootProject.file(releaseStorePath)
                 storePassword = keystoreProperties["storePassword"] as String
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["keyPassword"] as String
