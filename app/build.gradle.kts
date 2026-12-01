@@ -1,3 +1,16 @@
+import java.util.Properties
+
+// Kunci tanda tangan release: file keystore.properties di root (di-gitignore)
+// menunjuk keystore di luar repo. Bila file tidak ada (misalnya clone baru),
+// release memakai keystore debug agar build tetap jalan.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+// Null bila keystore.properties belum ada: release akan jatuh ke keystore debug.
+val releaseStorePath: String? = keystoreProperties["storeFile"] as String?
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -20,11 +33,31 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            if (releaseStorePath != null) {
+                storeFile = file(releaseStorePath)
+                storePassword = keystoreProperties["storePassword"] as String
+                keyAlias = keystoreProperties["keyAlias"] as String
+                keyPassword = keystoreProperties["keyPassword"] as String
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // Bertanda tangan keystore release pribadi (keystore.properties).
+            // Keystore ini HARUS tetap dipertahankan: update APK hanya akan
+            // diterima bila tanda tangannya sama.
+            signingConfig = if (releaseStorePath != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                // packageScope (repackaging androidx/kotlin) sengaja tidak
+                // dipakai: memicu IllegalAccessError di Room/WorkManager.
             }
         }
     }
