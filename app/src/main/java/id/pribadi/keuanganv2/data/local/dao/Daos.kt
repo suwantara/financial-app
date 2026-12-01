@@ -95,6 +95,18 @@ interface TransactionDao {
     )
     fun observeMonthlyTotals(from: String, to: String): Flow<MonthlyTotals>
 
+    /** Sekali baca untuk widget: saldo bulan berjalan tanpa mengikuti perubahan. */
+    @Query(
+        """
+        SELECT
+          CAST(COALESCE(SUM(CASE WHEN type = 'income' THEN amount_rupiah ELSE 0 END), 0) AS INTEGER) AS income_rupiah,
+          CAST(COALESCE(SUM(CASE WHEN type = 'expense' THEN amount_rupiah ELSE 0 END), 0) AS INTEGER) AS expense_rupiah
+        FROM transactions
+        WHERE occurred_at >= :from AND occurred_at < :to
+        """,
+    )
+    suspend fun getMonthlyTotals(from: String, to: String): MonthlyTotals
+
     @Query(
         """
         SELECT occurred_at,

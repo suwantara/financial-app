@@ -2,6 +2,11 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
 
+## [0.10.0] - 2026-12-01
+
+### Added
+- Widget layar utama: saldo bersih bulan berjalan plus tombol catat cepat "+ Masuk" dan "− Keluar" yang membuka form transaksi langsung; ikut terbarui setiap app dibuka atau transaksi tersimpan/dihapus (Glance 1.2.0)
+
 ## [0.9.1] - 2026-12-01
 
 ### Fixed

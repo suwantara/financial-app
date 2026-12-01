@@ -1,5 +1,6 @@
 package id.pribadi.keuanganv2.ui.transaction
 
+import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -51,6 +52,7 @@ data class SubscriptionPaymentContext(
  * hanya di mode edit. Aturan validasi identik dengan transaction-form.tsx.
  */
 class TransactionFormViewModel(
+    private val application: KeuanganApplication,
     private val repository: FinanceRepository,
     private val attachmentRepository: AttachmentRepository,
     private val transactionId: String?,
@@ -260,6 +262,7 @@ class TransactionFormViewModel(
                 if (failedPhotos > 0) {
                     _error.value = "$failedPhotos foto tidak dapat disimpan."
                 } else {
+                    refreshBalanceWidget()
                     onSaved()
                 }
             } catch (error: Exception) {
@@ -275,7 +278,15 @@ class TransactionFormViewModel(
             _isBusy.value = true
             repository.deleteTransaction(editing.id)
             _isBusy.value = false
+            refreshBalanceWidget()
             onSaved()
+        }
+    }
+
+    /** Saldo berubah: segarkan widget layar utama agar angkanya tetap akurat. */
+    private fun refreshBalanceWidget() {
+        viewModelScope.launch {
+            id.pribadi.keuanganv2.widget.BalanceWidget().updateAll(application)
         }
     }
 
@@ -290,6 +301,7 @@ class TransactionFormViewModel(
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 TransactionFormViewModel(
+                    application = application,
                     repository = application.repository,
                     attachmentRepository = application.attachmentRepository,
                     transactionId = transactionId,

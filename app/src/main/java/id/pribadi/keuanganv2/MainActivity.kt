@@ -1,9 +1,11 @@
 package id.pribadi.keuanganv2
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.glance.appwidget.updateAll
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +38,8 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import id.pribadi.keuanganv2.ui.navigation.FinanceApp
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.ui.theme.KeuanganV2Theme
@@ -52,10 +56,15 @@ class MainActivity : FragmentActivity() {
 
     private val prefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
 
+    /** Deep link tertunda dari widget/intent, dikonsumsi oleh FinanceApp. */
+    private val pendingDeepLink = androidx.compose.runtime.mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        pendingDeepLink.value = intent?.dataString
         lockEnabled = prefs.getBoolean("app_lock_enabled", false)
+        lifecycleScope.launch { id.pribadi.keuanganv2.widget.BalanceWidget().updateAll(this@MainActivity) }
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP && lockEnabled) {
                 isLocked = true
@@ -75,11 +84,20 @@ class MainActivity : FragmentActivity() {
                             },
                         )
                     } else {
-                        FinanceApp()
+                        FinanceApp(
+                            deepLink = pendingDeepLink.value,
+                            onDeepLinkConsumed = { pendingDeepLink.value = null },
+                        )
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingDeepLink.value = intent.dataString
     }
 
     private fun authenticate() {

@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Kendali</string>
+    <string name="widget_description">Saldo bulan berjalan dan tombol catat cepat</string>
 </resources>

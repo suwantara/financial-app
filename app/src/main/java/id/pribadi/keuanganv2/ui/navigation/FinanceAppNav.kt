@@ -1,5 +1,7 @@
 package id.pribadi.keuanganv2.ui.navigation
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -33,6 +35,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,6 +47,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
 import id.pribadi.keuanganv2.ui.analytics.AnalyticsScreen
 import id.pribadi.keuanganv2.ui.analytics.AnalyticsViewModel
 import id.pribadi.keuanganv2.ui.subscription.SubscriptionsViewModel
@@ -108,12 +112,23 @@ private fun OpaqueScreen(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun FinanceApp() {
+fun FinanceApp(
+    deepLink: String? = null,
+    onDeepLinkConsumed: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
     val isTabRoute = tabs.any { it.route == currentRoute }
+
+    // Deep link dari widget/intent: tangani sekali lalu tandai sudah dipakai.
+    LaunchedEffect(deepLink) {
+        if (deepLink != null) {
+            navController.handleDeepLink(Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)))
+            onDeepLinkConsumed()
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -237,6 +252,9 @@ fun FinanceApp() {
             }
             composable(
                 route = "transaction/new?type={type}",
+                deepLinks = listOf(
+                    navDeepLink { uriPattern = "kendali://transaction/new?type={type}" },
+                ),
                 arguments = listOf(
                     navArgument("type") {
                         type = NavType.StringType
