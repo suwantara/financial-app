@@ -4,9 +4,16 @@
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- enableOnBackInvokedCallback=false = keluar dari predictive back
+         bawaan Android 16. Saat true (default targetSdk 36+), sistem menimpa
+         transisi aplikasi dengan animasi "kartu mengecil" saat tekan balik
+         (diuji di onyx/HyperOS Android 16). Dengan false, OnBackPressedCallback
+         AndroidX tetap jalan dan slide/fade milik NavHost yang tampil.
+         Dokumentasi: Behavior changes Android 16. -->
     <application
         android:name=".KeuanganApplication"
         android:allowBackup="true"
+        android:enableOnBackInvokedCallback="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
