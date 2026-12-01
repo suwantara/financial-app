@@ -139,7 +139,7 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
         }
 
         Text(
-            text = "KEUANGAN PRIBADI · VERSI KOTLIN",
+            text = "KENDALI · VERSI KOTLIN",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp,
