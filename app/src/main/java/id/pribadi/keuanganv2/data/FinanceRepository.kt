@@ -55,6 +55,8 @@ data class AnalyticsUiState(
     val previousExpenseRupiah: Long? = null,
     /** Pengeluaran per hari; index 0 = tanggal 1. */
     val dailyExpenses: List<Long> = emptyList(),
+    /** Pengeluaran per hari selama setahun (heatmap); hanya hari bernilai. */
+    val yearlyExpenses: Map<LocalDate, Long> = emptyMap(),
     val categoryShares: List<CategoryShare> = emptyList(),
 )
 
@@ -113,14 +115,17 @@ class FinanceRepository(
         }
     }
 
-    /** Analitik bulan berjalan: ringkasan, tren bulan lalu, grafik harian, breakdown. */
+    /** Analitik bulan berjalan: ringkasan, tren bulan lalu, grafik harian, heatmap setahun, breakdown. */
     fun observeAnalytics(year: Int, month: Int): Flow<AnalyticsUiState> {
         val (from, to) = monthRange(year, month)
         val previousMonthDate = LocalDate.of(year, month, 1).minusMonths(1)
         val (prevFrom, prevTo) = monthRange(previousMonthDate.year, previousMonthDate.monthValue)
         val daysInMonth = LocalDate.of(year, month, 1).lengthOfMonth()
+        val (yearFrom, yearTo) = yearRange(year)
 
-        return combine(
+        // combine bawaan hanya sampai 5 flow bertipe: bagian bulanan digabung
+        // dulu, lalu digabung lagi dengan arus harian setahun untuk heatmap.
+        val monthlyFlow = combine(
             transactionDao.observeMonthlyTotals(from, to),
             transactionDao.observeMonthlyTotals(prevFrom, prevTo),
             transactionDao.observeDailyExpenseTotals(from, to),
@@ -143,17 +148,32 @@ class FinanceRepository(
                 val dayNumber = day.occurred_at.takeLast(2).toIntOrNull() ?: 0
                 if (dayNumber in 1..daysInMonth) expenses[dayNumber - 1] = day.total_rupiah
             }
-            AnalyticsUiState(
-                isLoading = false,
-                year = year,
-                month = month,
+            MonthlyAnalyticsPart(
                 incomeRupiah = current.income_rupiah,
                 expenseRupiah = current.expense_rupiah,
-                netRupiah = current.income_rupiah - current.expense_rupiah,
                 previousIncomeRupiah = previous.income_rupiah,
                 previousExpenseRupiah = previous.expense_rupiah,
                 dailyExpenses = expenses,
                 categoryShares = shares,
+            )
+        }
+
+        return combine(monthlyFlow, transactionDao.observeDailyExpenseTotals(yearFrom, yearTo)) { part, yearDaily ->
+            val yearly = yearDaily.mapNotNull { row ->
+                runCatching { LocalDate.parse(row.occurred_at) }.getOrNull()?.to(row.total_rupiah)
+            }.toMap()
+            AnalyticsUiState(
+                isLoading = false,
+                year = year,
+                month = month,
+                incomeRupiah = part.incomeRupiah,
+                expenseRupiah = part.expenseRupiah,
+                netRupiah = part.incomeRupiah - part.expenseRupiah,
+                previousIncomeRupiah = part.previousIncomeRupiah,
+                previousExpenseRupiah = part.previousExpenseRupiah,
+                dailyExpenses = part.dailyExpenses,
+                yearlyExpenses = yearly,
+                categoryShares = part.categoryShares,
             )
         }
     }
@@ -327,6 +347,10 @@ class FinanceRepository(
     companion object {
         private const val BUDGET_KEY = "monthly_budget_rupiah"
 
+        /** (1 Januari tahun ini, 1 Januari tahun berikut) dalam ISO date. */
+        fun yearRange(year: Int): Pair<String, String> =
+            LocalDate.of(year, 1, 1).toString() to LocalDate.of(year + 1, 1, 1).toString()
+
         /** (awal bulan terinklusif, akhir bulan eksklusif) dalam ISO date. */
         fun monthRange(year: Int, month: Int): Pair<String, String> {
             val from = LocalDate.of(year, month, 1)
@@ -334,3 +358,13 @@ class FinanceRepository(
         }
     }
 }
+
+/** Pembawa hasil gabungan flow bulanan sebelum dipasangkan dengan data setahun. */
+private data class MonthlyAnalyticsPart(
+    val incomeRupiah: Long,
+    val expenseRupiah: Long,
+    val previousIncomeRupiah: Long,
+    val previousExpenseRupiah: Long,
+    val dailyExpenses: List<Long>,
+    val categoryShares: List<CategoryShare>,
+)

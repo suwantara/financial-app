@@ -2,6 +2,11 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
 
+## [0.9.0] - 2026-12-01
+
+### Added
+- Heatmap "Ritme Setahun" di Analitik: grid 12 bulan x 31 hari gaya grid kontribusi, intensitas limau mengikuti nominal harian dibanding puncak tahun; ketuk sel untuk membaca nominal, hari ini bertanda lavender
+
 ## [0.8.0] - 2026-12-01
 
 ### Added

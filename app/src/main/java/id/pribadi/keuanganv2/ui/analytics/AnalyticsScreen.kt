@@ -42,6 +42,7 @@ import id.pribadi.keuanganv2.ui.components.CategoryIcon
 import id.pribadi.keuanganv2.ui.components.DailyBarsChart
 import id.pribadi.keuanganv2.ui.components.MonthSelector
 import id.pribadi.keuanganv2.ui.components.ShareBar
+import id.pribadi.keuanganv2.ui.components.YearHeatmap
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.util.formatMonth
 import id.pribadi.keuanganv2.util.formatRupiah
@@ -103,6 +104,10 @@ fun AnalyticsScreen(viewModel: AnalyticsViewModel) {
 
         ChartCard(title = "PENGELUARAN HARIAN", period = formatMonth(state.year, state.month)) {
             DailyBarsChart(expenses = state.dailyExpenses, year = state.year, month = state.month)
+        }
+
+        ChartCard(title = "RITME SETAHUN", period = state.year.toString()) {
+            YearHeatmap(expenses = state.yearlyExpenses, year = state.year)
         }
 
         ChartCard(title = "PENGELUARAN PER KATEGORI", period = null) {
