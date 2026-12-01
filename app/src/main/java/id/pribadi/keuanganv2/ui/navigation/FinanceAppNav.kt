@@ -50,6 +50,8 @@ import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import id.pribadi.keuanganv2.ui.analytics.AnalyticsScreen
 import id.pribadi.keuanganv2.ui.analytics.AnalyticsViewModel
+import id.pribadi.keuanganv2.ui.history.HistoryScreen
+import id.pribadi.keuanganv2.ui.history.HistoryViewModel
 import id.pribadi.keuanganv2.ui.loans.LoanFormScreen
 import id.pribadi.keuanganv2.ui.loans.LoanFormViewModel
 import id.pribadi.keuanganv2.ui.loans.LoansScreen
@@ -251,6 +253,16 @@ fun FinanceApp(
                         onAddTransaction = { type -> navController.navigate("transaction/new?type=$type") },
                         onOpenTransaction = { id -> navController.navigate("transaction/$id") },
                         onPaySubscription = { id -> navController.navigate("subscription/$id/pay") },
+                        onSeeAllHistory = { navController.navigate("history") },
+                    )
+                }
+            }
+            composable("history") {
+                OpaqueScreen {
+                    HistoryScreen(
+                        viewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = HistoryViewModel.Factory),
+                        onBack = { navController.popBackStack() },
+                        onOpenTransaction = { id -> navController.navigate("transaction/$id") },
                     )
                 }
             }

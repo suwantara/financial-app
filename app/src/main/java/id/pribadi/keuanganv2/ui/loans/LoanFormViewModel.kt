@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import id.pribadi.keuanganv2.KeuanganApplication
+import id.pribadi.keuanganv2.data.InterestPeriod
 import id.pribadi.keuanganv2.data.LoanCalculation
 import id.pribadi.keuanganv2.data.LoanRepository
 import id.pribadi.keuanganv2.data.LoanType
@@ -29,6 +30,7 @@ data class LoanFormUiState(
     /** Ter-mask saat mengetik: "12000000" tampil "12.000.000". */
     val principal: String = "",
     val interestRate: String = "",
+    val interestPeriod: String = InterestPeriod.YEAR,
     val tenor: String = "",
     val installment: String = "",
     /** DD/MM/YYYY (ter-mask) seperti form transaksi. */
@@ -79,6 +81,10 @@ class LoanFormViewModel(
         it.copy(interestRate = value.replace(',', '.').filter { c -> c.isDigit() || c == '.' }, error = null)
     }
 
+    fun onInterestPeriodChange(period: String) = update {
+        it.copy(interestPeriod = period, error = null)
+    }
+
     fun onTenorChange(value: String) = update { it.copy(tenor = value.filter { c -> c.isDigit() }.take(3), error = null) }
 
     fun onInstallmentChange(value: String) = update { it.copy(installment = value, error = null) }
@@ -97,6 +103,7 @@ class LoanFormViewModel(
             parseRupiahInput(state.principal) ?: 0L,
             state.interestRate.toDoubleOrNull() ?: 0.0,
             state.tenor.toIntOrNull() ?: 0,
+            state.interestPeriod,
         )
         if (calculation.suggestedMonthlyInstallmentRupiah > 0) {
             update {
@@ -130,6 +137,7 @@ class LoanFormViewModel(
                     counterparty = state.counterparty,
                     principalRupiah = parseRupiahInput(state.principal) ?: 0L,
                     interestRatePercent = state.interestRate.toDoubleOrNull() ?: 0.0,
+                    interestPeriod = state.interestPeriod,
                     tenorMonths = state.tenor.toIntOrNull() ?: 0,
                     monthlyInstallmentRupiah = parseRupiahInput(state.installment) ?: 0L,
                     startedAt = startedIso,
@@ -138,6 +146,15 @@ class LoanFormViewModel(
             )
             _uiState.value = _uiState.value.copy(isBusy = false, error = error)
             if (error == null) onSaved()
+        }
+    }
+
+    /** Hapus pinjaman; transaksi cicilan yang terekam tetap jadi riwayat. */
+    fun delete() {
+        val id = loanId ?: return
+        viewModelScope.launch {
+            repository.deleteLoan(id)
+            onSaved()
         }
     }
 

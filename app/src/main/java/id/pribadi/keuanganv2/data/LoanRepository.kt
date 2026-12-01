@@ -14,6 +14,12 @@ object LoanType {
     const val PIUTANG = "piutang"
 }
 
+/** 'tahun' | 'bulan' — dasar hitung bunga. */
+object InterestPeriod {
+    const val YEAR = "tahun"
+    const val MONTH = "bulan"
+}
+
 /** 'active' | 'settled' */
 object LoanStatus {
     const val ACTIVE = "active"
@@ -30,17 +36,26 @@ data class LoanCalculation(
     val suggestedMonthlyInstallmentRupiah: Long,
 )
 
-/** Bunga flat: pokok x persen x (tenor/12 tahun), dibulatkan ke rupiah. */
+/**
+ * Bunga flat: pokok x persen x jumlah periode. Periode tahun mengalikan
+ * tenor/12; periode bulan mengalikan tenor penuh (pinjaman online).
+ */
 fun calculateLoan(
     principalRupiah: Long,
     interestRatePercent: Double,
     tenorMonths: Int,
+    interestPeriod: String = InterestPeriod.YEAR,
 ): LoanCalculation {
     if (principalRupiah <= 0 || tenorMonths <= 0) {
         return LoanCalculation(0, 0, 0)
     }
+    val periods = if (interestPeriod == InterestPeriod.MONTH) {
+        tenorMonths.toDouble()
+    } else {
+        tenorMonths / 12.0
+    }
     val totalInterest = Math.round(
-        principalRupiah * (interestRatePercent / 100.0) * (tenorMonths / 12.0),
+        principalRupiah * (interestRatePercent / 100.0) * periods,
     )
     val total = principalRupiah + totalInterest
     val installment = Math.ceil(total.toDouble() / tenorMonths).toLong()
@@ -54,6 +69,7 @@ data class LoanInput(
     val counterparty: String,
     val principalRupiah: Long,
     val interestRatePercent: Double,
+    val interestPeriod: String,
     val tenorMonths: Int,
     val monthlyInstallmentRupiah: Long,
     val startedAt: String,
@@ -80,6 +96,9 @@ class LoanRepository(private val database: FinanceDatabase) {
         if (input.interestRatePercent < 0 || input.interestRatePercent > 100) {
             return "Bunga harus di antara 0 dan 100 persen."
         }
+        if (input.interestPeriod != InterestPeriod.YEAR && input.interestPeriod != InterestPeriod.MONTH) {
+            return "Periode bunga tidak dikenal."
+        }
         if (input.tenorMonths < 1 || input.tenorMonths > 360) {
             return "Tenor harus 1 sampai 360 bulan."
         }
@@ -94,6 +113,7 @@ class LoanRepository(private val database: FinanceDatabase) {
             input.principalRupiah,
             input.interestRatePercent,
             input.tenorMonths,
+            input.interestPeriod,
         )
 
         val timestamp = nowIso()
@@ -105,6 +125,7 @@ class LoanRepository(private val database: FinanceDatabase) {
                     counterparty = input.counterparty.trim(),
                     principalRupiah = input.principalRupiah,
                     interestRatePercent = input.interestRatePercent,
+                    interestPeriod = input.interestPeriod,
                     tenorMonths = input.tenorMonths,
                     monthlyInstallmentRupiah = input.monthlyInstallmentRupiah,
                     totalRupiah = calculation.totalRupiah,
@@ -127,6 +148,7 @@ class LoanRepository(private val database: FinanceDatabase) {
                     counterparty = input.counterparty.trim(),
                     principalRupiah = input.principalRupiah,
                     interestRatePercent = input.interestRatePercent,
+                    interestPeriod = input.interestPeriod,
                     tenorMonths = input.tenorMonths,
                     monthlyInstallmentRupiah = input.monthlyInstallmentRupiah,
                     totalRupiah = calculation.totalRupiah,

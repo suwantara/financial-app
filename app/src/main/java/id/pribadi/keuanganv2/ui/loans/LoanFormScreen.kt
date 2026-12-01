@@ -18,17 +18,22 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.pribadi.keuanganv2.data.InterestPeriod
 import id.pribadi.keuanganv2.data.LoanType
 import id.pribadi.keuanganv2.data.calculateLoan
 import id.pribadi.keuanganv2.ui.components.SettingsSubHeader
@@ -37,6 +42,7 @@ import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.util.formatAmountInput
 import id.pribadi.keuanganv2.util.formatRupiah
 import id.pribadi.keuanganv2.util.formatRupiahCompact
+import id.pribadi.keuanganv2.util.parseRupiahInput
 
 /**
  * Form pinjaman: jenis (hutang/piutang), pihak, pokok, bunga flat, tenor,
@@ -49,11 +55,13 @@ fun LoanFormScreen(
     viewModel: LoanFormViewModel,
 ) {
     val state by viewModel.uiState.collectAsState()
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val calculation = calculateLoan(
-        state.principal.toLongOrNull() ?: 0L,
+        parseRupiahInput(state.principal) ?: 0L,
         state.interestRate.toDoubleOrNull() ?: 0.0,
         state.tenor.toIntOrNull() ?: 0,
+        state.interestPeriod,
     )
 
     Column(
@@ -173,13 +181,36 @@ fun LoanFormScreen(
             }
         }
 
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Bunga per periode",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TypeSegment(
+                    label = "Per tahun",
+                    hint = "Pinjaman bank",
+                    selected = state.interestPeriod == InterestPeriod.YEAR,
+                    modifier = Modifier.weight(1f),
+                ) { viewModel.onInterestPeriodChange(InterestPeriod.YEAR) }
+                TypeSegment(
+                    label = "Per bulan",
+                    hint = "Pinjaman online",
+                    selected = state.interestPeriod == InterestPeriod.MONTH,
+                    modifier = Modifier.weight(1f),
+                ) { viewModel.onInterestPeriodChange(InterestPeriod.MONTH) }
+            }
+        }
+
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f),
             ) {
                 Text(
-                    text = "Bunga / tahun",
+                    text = if (state.interestPeriod == InterestPeriod.MONTH) "Bunga / bulan" else "Bunga / tahun",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -331,6 +362,19 @@ fun LoanFormScreen(
             )
         }
 
+        if (state.isEditing) {
+            OutlinedButton(
+                onClick = { showDeleteConfirm = true },
+                shape = RoundedCornerShape(12.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, FinanceColors.NegativeSoft),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+            ) {
+                Text("Hapus pinjaman", fontWeight = FontWeight.Bold, color = FinanceColors.Negative)
+            }
+        }
+
         Button(
             onClick = viewModel::save,
             enabled = !state.isBusy,
@@ -351,6 +395,29 @@ fun LoanFormScreen(
             } else {
                 Text("Simpan pinjaman", fontWeight = FontWeight.Bold)
             }
+        }
+
+        if (showDeleteConfirm) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showDeleteConfirm = false },
+                title = { Text("Hapus ${state.name.ifEmpty { "pinjaman" }}?") },
+                text = {
+                    Text("Pinjaman dihapus dari daftar. Transaksi cicilan yang sudah direkam tetap menjadi riwayat arus kas.")
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = {
+                        showDeleteConfirm = false
+                        viewModel.delete()
+                    }) {
+                        Text("Hapus", color = FinanceColors.Negative, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = { showDeleteConfirm = false }) {
+                        Text("Batal")
+                    }
+                },
+            )
         }
     }
 }

@@ -314,7 +314,7 @@ private fun LoanCard(
         )
         Text(
             text = if (loan.interestRatePercent > 0) {
-                "Bunga ${loan.interestRatePercent}% / tahun · total ${formatRupiahCompact(loan.totalRupiah)}"
+                "Bunga ${loan.interestRatePercent}% / ${loan.interestPeriod} · total ${formatRupiahCompact(loan.totalRupiah)}"
             } else {
                 "Tanpa bunga · total ${formatRupiahCompact(loan.totalRupiah)}"
             },

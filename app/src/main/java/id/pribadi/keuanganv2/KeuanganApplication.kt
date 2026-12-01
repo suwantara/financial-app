@@ -17,7 +17,7 @@ class KeuanganApplication : Application() {
 
     val database: FinanceDatabase by lazy {
         Room.databaseBuilder(this, FinanceDatabase::class.java, FinanceDatabase.NAME)
-            .addMigrations(FinanceDatabase.MIGRATION_1_2, FinanceDatabase.MIGRATION_2_3, FinanceDatabase.MIGRATION_3_4)
+            .addMigrations(FinanceDatabase.MIGRATION_1_2, FinanceDatabase.MIGRATION_2_3, FinanceDatabase.MIGRATION_3_4, FinanceDatabase.MIGRATION_4_5)
             .addCallback(FinanceDatabase.SeedCallback)
             .build()
     }

@@ -2,6 +2,13 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
 
+## [0.12.0] - 2026-12-01
+
+### Added
+- Pinjaman bisa memilih dasar hitung bunga **per tahun** atau **per bulan** (pinjaman online seperti cicilan Shopee memakai bunga bulanan)
+- Hapus pinjaman/piutang dari form Ubah, dengan konfirmasi; transaksi cicilan lama tetap jadi riwayat
+- Beranda menampilkan 8 transaksi terbaru dengan tombol "Lihat semua transaksi" ke layar Riwayat penuh (bisa pindah bulan)
+
 ## [0.11.1] - 2026-12-01
 
 ### Fixed

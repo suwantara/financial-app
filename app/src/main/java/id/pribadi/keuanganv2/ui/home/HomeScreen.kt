@@ -1,5 +1,6 @@
 package id.pribadi.keuanganv2.ui.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,6 +62,7 @@ import id.pribadi.keuanganv2.data.TransactionType
 import id.pribadi.keuanganv2.data.local.dao.TransactionWithCategory
 import id.pribadi.keuanganv2.ui.components.CategoryIcon
 import id.pribadi.keuanganv2.ui.components.MonthSelector
+import id.pribadi.keuanganv2.ui.components.TransactionGroups
 import id.pribadi.keuanganv2.ui.home.DueSubscriptionsSection
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.util.formatDayGroupLabel
@@ -74,6 +77,7 @@ fun HomeScreen(
     onAddTransaction: (String) -> Unit,
     onOpenTransaction: (String) -> Unit,
     onPaySubscription: (String) -> Unit,
+    onSeeAllHistory: () -> Unit = {},
 ) {
     val viewModel: HomeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = HomeViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
@@ -184,11 +188,15 @@ fun HomeScreen(
                     monthTitle = formatMonth(monthSelection.first, monthSelection.second),
                     onAddTransaction = onAddTransaction,
                     onOpenTransaction = onOpenTransaction,
+                    onSeeAll = onSeeAllHistory,
                 )
             }
         }
     }
 }
+
+/** Beranda hanya menampilkan segini transaksi; sisanya di layar Riwayat. */
+private const val HOME_RECENT_LIMIT = 8
 
 private fun greeting(): String {
     val hour = LocalTime.now().hour
@@ -394,6 +402,7 @@ private fun RecentSection(
     monthTitle: String,
     onAddTransaction: (String) -> Unit,
     onOpenTransaction: (String) -> Unit,
+    onSeeAll: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -461,160 +470,29 @@ private fun RecentSection(
             return
         }
 
+        // Beranda hanya menampilkan sebagian agar tidak panjang; riwayat
+        // penuh bulan ini dibuka dari tombol di bawah.
+        val limited = remember(recent) { recent.take(HOME_RECENT_LIMIT) }
         TransactionGroups(
-            recent = recent,
+            recent = limited,
             onOpenTransaction = onOpenTransaction,
         )
-    }
-}
-private data class DayGroup(
-    val date: String,
-    val label: String,
-    var incomeRupiah: Long,
-    var expenseRupiah: Long,
-    val items: MutableList<TransactionWithCategory>,
-)
 
-/** Daftar terurut tanggal terbaru dulu; kelompokkan dengan menjaga urutan. */
-private fun groupByDay(transactions: List<TransactionWithCategory>): List<DayGroup> {
-    val groups = mutableListOf<DayGroup>()
-    for (item in transactions) {
-        val last = groups.lastOrNull()
-        if (last != null && last.date == item.transaction.occurredAt) {
-            last.items.add(item)
-            if (item.transaction.type == TransactionType.INCOME) {
-                last.incomeRupiah += item.transaction.amountRupiah
-            } else {
-                last.expenseRupiah += item.transaction.amountRupiah
-            }
-            continue
-        }
-        groups.add(
-            DayGroup(
-                date = item.transaction.occurredAt,
-                label = formatDayGroupLabel(item.transaction.occurredAt),
-                incomeRupiah = if (item.transaction.type == TransactionType.INCOME) item.transaction.amountRupiah else 0,
-                expenseRupiah = if (item.transaction.type == TransactionType.EXPENSE) item.transaction.amountRupiah else 0,
-                items = mutableListOf(item),
-            ),
-        )
-    }
-    return groups
-}
-
-@Composable
-private fun TransactionGroups(
-    recent: List<TransactionWithCategory>,
-    onOpenTransaction: (String) -> Unit,
-) {
-    val groups = remember(recent) { groupByDay(recent) }
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        groups.forEach { group ->
-            Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = group.label.lowercase().replaceFirstChar { it.uppercase() },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (group.incomeRupiah > 0) {
-                            Text(
-                                text = "+${formatRupiahCompact(group.incomeRupiah)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = FinanceColors.Accent,
-                            )
-                        }
-                        if (group.expenseRupiah > 0) {
-                            Text(
-                                text = "−${formatRupiahCompact(group.expenseRupiah)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = FinanceColors.Negative,
-                            )
-                        }
-                    }
-                }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(20.dp))
-                        .padding(vertical = 8.dp),
-                ) {
-                    group.items.forEachIndexed { index, item ->
-                        TransactionRow(
-                            item = item,
-                            onClick = { onOpenTransaction(item.transaction.id) },
-                        )
-                        if (index < group.items.lastIndex) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(MaterialTheme.colorScheme.outlineVariant),
-                            )
-                        }
-                    }
-                }
+        if (recent.size > HOME_RECENT_LIMIT) {
+            OutlinedButton(
+                onClick = onSeeAll,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+            ) {
+                Text(
+                    text = "Lihat semua transaksi (${recent.size})",
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun TransactionRow(
-    item: TransactionWithCategory,
-    onClick: () -> Unit,
-) {
-    val income = item.transaction.type == TransactionType.INCOME
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(
-                onClick = onClick,
-                onClickLabel = "Buka ${item.transaction.title}",
-            )
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
-    ) {
-        CategoryIcon(
-            categoryId = item.transaction.categoryId,
-            categoryName = item.categoryName ?: "Kategori",
-            type = item.transaction.type,
-            size = 44.dp,
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = item.transaction.title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = FinanceColors.Ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = "${item.categoryName ?: "Kategori"} · ${formatRupiahCompact(item.transaction.amountRupiah)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-        Text(
-            text = (if (income) "+" else "−") + formatRupiah(item.transaction.amountRupiah),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.ExtraBold,
-            color = if (income) FinanceColors.Accent else FinanceColors.Negative,
-        )
     }
 }

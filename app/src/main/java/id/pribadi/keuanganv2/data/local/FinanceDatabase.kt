@@ -34,7 +34,7 @@ import id.pribadi.keuanganv2.data.local.entity.WalletAccountEntity
         WalletAccountEntity::class,
         LoanEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class FinanceDatabase : RoomDatabase() {
@@ -147,6 +147,18 @@ abstract class FinanceDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE wallet_accounts_new RENAME TO wallet_accounts")
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS index_wallet_accounts_created_at ON wallet_accounts(created_at)",
+                )
+            }
+        }
+
+        /**
+         * Versi 5: pinjaman dapat memilih dasar hitung bunga per tahun atau
+         * per bulan (pinjaman online seperti cicilan Shopee memakai bulan).
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE loans ADD COLUMN interest_period TEXT NOT NULL DEFAULT 'tahun'",
                 )
             }
         }
