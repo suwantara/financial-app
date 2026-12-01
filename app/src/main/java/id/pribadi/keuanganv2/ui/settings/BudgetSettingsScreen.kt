@@ -1,5 +1,7 @@
 package id.pribadi.keuanganv2.ui.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +18,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,13 +26,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import id.pribadi.keuanganv2.KeuanganApplication
 import id.pribadi.keuanganv2.ui.components.SettingsSubHeader
+import id.pribadi.keuanganv2.ui.components.rememberMaskedField
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.util.formatAmountInput
 import id.pribadi.keuanganv2.util.formatRupiah
@@ -84,17 +88,39 @@ fun BudgetSettingsScreen(onBack: () -> Unit) {
             }
         }
 
-        OutlinedTextField(
-            value = formatAmountInput(input),
-            onValueChange = { typed -> input = typed.filter { it.isDigit() }.take(12) },
-            prefix = { Text("Rp ") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            singleLine = true,
-            placeholder = { Text("mis. 1500000") },
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth(),
+        // Nominal dengan mask "12.000.000" dan kursor aman, gaya form transaksi.
+        val (budgetField, onBudgetField) = rememberMaskedField(
+            value = input,
+            onValueChange = { input = it },
+            mask = { formatAmountInput(it) },
         )
-
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Rp",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = FinanceColors.Accent,
+            )
+            androidx.compose.foundation.text.BasicTextField(
+                value = budgetField,
+                onValueChange = onBudgetField,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                ),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                modifier = Modifier.weight(1f),
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {

@@ -262,6 +262,8 @@ private fun LoanCard(
 ) {
     val isHutang = loan.type == LoanType.HUTANG
     val isSettled = loan.status == LoanStatus.SETTLED
+    // Lunas penuh: semua cicilan terekam, apa pun statusnya.
+    val done = isSettled || loan.paidInstallments >= loan.tenorMonths
     val outstanding = loan.outstandingRupiah()
     val progress = if (loan.tenorMonths > 0) {
         (loan.paidInstallments.toFloat() / loan.tenorMonths).coerceIn(0f, 1f)
@@ -335,14 +337,25 @@ private fun LoanCard(
         }
 
         Text(
-            text = "Terbayar ${loan.paidInstallments}/${loan.tenorMonths} cicilan" +
-                if (isSettled) " · lunas" else " · sisa ${formatRupiahCompact(outstanding)}",
+            text = "Terbayar ${loan.paidInstallments.coerceAtMost(loan.tenorMonths)}/${loan.tenorMonths} cicilan" +
+                if (done) " · lunas" else " · sisa ${formatRupiahCompact(outstanding)}",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        if (!isSettled) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        when {
+            done -> {
+                OutlinedButton(
+                    onClick = onEdit,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                ) {
+                    Text("Lihat / ubah", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = onPay,
                     shape = RoundedCornerShape(12.dp),
@@ -364,27 +377,6 @@ private fun LoanCard(
                         .height(44.dp),
                 ) {
                     Text("Ubah", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = onEdit,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp),
-                ) {
-                    Text("Lihat / ubah", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                }
-                OutlinedButton(
-                    onClick = { onSetSettled(false) },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp),
-                ) {
-                    Text("Buka lagi", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }

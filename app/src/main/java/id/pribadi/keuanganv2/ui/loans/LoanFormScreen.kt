@@ -32,7 +32,9 @@ import androidx.compose.ui.unit.sp
 import id.pribadi.keuanganv2.data.LoanType
 import id.pribadi.keuanganv2.data.calculateLoan
 import id.pribadi.keuanganv2.ui.components.SettingsSubHeader
+import id.pribadi.keuanganv2.ui.components.rememberMaskedField
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
+import id.pribadi.keuanganv2.util.formatAmountInput
 import id.pribadi.keuanganv2.util.formatRupiah
 import id.pribadi.keuanganv2.util.formatRupiahCompact
 
@@ -137,18 +139,38 @@ fun LoanFormScreen(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            OutlinedTextField(
+            val (principalField, onPrincipalField) = rememberMaskedField(
                 value = state.principal,
                 onValueChange = viewModel::onPrincipalChange,
-                singleLine = true,
-                prefix = { Text("Rp ") },
-                placeholder = {
-                    Text("mis. 12000000", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                },
-                shape = RoundedCornerShape(12.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
+                mask = { formatAmountInput(it) },
             )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Rp",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = FinanceColors.Accent,
+                )
+                androidx.compose.foundation.text.BasicTextField(
+                    value = principalField,
+                    onValueChange = onPrincipalField,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -242,17 +264,42 @@ fun LoanFormScreen(
                     modifier = Modifier.clickable { viewModel.suggestInstallment() },
                 )
             }
-            OutlinedTextField(
+            val (installmentField, onInstallmentField) = rememberMaskedField(
                 value = state.installment,
                 onValueChange = viewModel::onInstallmentChange,
-                singleLine = true,
-                prefix = { Text("Rp ") },
-                placeholder = {
-                    Text("mis. 550000", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                },
-                shape = RoundedCornerShape(12.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
+                mask = { formatAmountInput(it) },
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Rp",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = FinanceColors.Accent,
+                )
+                androidx.compose.foundation.text.BasicTextField(
+                    value = installmentField,
+                    onValueChange = onInstallmentField,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Text(
+                text = "Ketuk \"Hitung dari bunga\" untuk mengisi otomatis dari pokok, bunga, dan tenor.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 

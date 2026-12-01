@@ -2,6 +2,12 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
 
+## [0.11.1] - 2026-12-01
+
+### Fixed
+- Nominal pokok dan cicilan pinjaman serta anggaran kini ter-group otomatis saat mengetik ("12.000.000") dengan kursor aman, gaya identik form transaksi
+- Rekam cicilan tidak bisa lagi melewati tenor (25/24 tidak mungkin terjadi); pinjaman lunas penuh hanya menawarkan "Lihat / ubah"
+
 ## [0.11.0] - 2026-12-01
 
 ### Added

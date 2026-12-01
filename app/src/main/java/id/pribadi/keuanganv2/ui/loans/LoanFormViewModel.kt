@@ -10,9 +10,11 @@ import id.pribadi.keuanganv2.data.LoanCalculation
 import id.pribadi.keuanganv2.data.LoanRepository
 import id.pribadi.keuanganv2.data.LoanType
 import id.pribadi.keuanganv2.data.calculateLoan
+import id.pribadi.keuanganv2.util.formatAmountInput
 import id.pribadi.keuanganv2.util.formatDateInput
 import id.pribadi.keuanganv2.util.formatDateTyping
 import id.pribadi.keuanganv2.util.parseDateInput
+import id.pribadi.keuanganv2.util.parseRupiahInput
 import id.pribadi.keuanganv2.util.todayIsoDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +26,7 @@ data class LoanFormUiState(
     val type: String = LoanType.HUTANG,
     val name: String = "",
     val counterparty: String = "",
+    /** Ter-mask saat mengetik: "12000000" tampil "12.000.000". */
     val principal: String = "",
     val interestRate: String = "",
     val tenor: String = "",
@@ -68,13 +71,20 @@ class LoanFormViewModel(
     fun onTypeChange(value: String) = update { it.copy(type = value, error = null) }
     fun onNameChange(value: String) = update { it.copy(name = value, error = null) }
     fun onCounterpartyChange(value: String) = update { it.copy(counterparty = value, error = null) }
-    fun onPrincipalChange(value: String) = update { it.copy(principal = value.filter { c -> c.isDigit() }, error = null) }
+
+    /** Nominal datang sudah ter-mask ("12.000.000") dari MaskedField. */
+    fun onPrincipalChange(value: String) = update { it.copy(principal = value, error = null) }
+
     fun onInterestRateChange(value: String) = update {
         it.copy(interestRate = value.replace(',', '.').filter { c -> c.isDigit() || c == '.' }, error = null)
     }
+
     fun onTenorChange(value: String) = update { it.copy(tenor = value.filter { c -> c.isDigit() }.take(3), error = null) }
-    fun onInstallmentChange(value: String) = update { it.copy(installment = value.filter { c -> c.isDigit() }, error = null) }
+
+    fun onInstallmentChange(value: String) = update { it.copy(installment = value, error = null) }
+
     fun onStartedAtChange(value: String) = update { it.copy(startedAt = formatDateTyping(value), error = null) }
+
     fun onNoteChange(value: String) = update { it.copy(note = value, error = null) }
 
     /**
@@ -84,14 +94,16 @@ class LoanFormViewModel(
     fun suggestInstallment() {
         val state = _uiState.value
         val calculation: LoanCalculation = calculateLoan(
-            state.principal.toLongOrNull() ?: 0L,
+            parseRupiahInput(state.principal) ?: 0L,
             state.interestRate.toDoubleOrNull() ?: 0.0,
             state.tenor.toIntOrNull() ?: 0,
         )
         if (calculation.suggestedMonthlyInstallmentRupiah > 0) {
             update {
                 it.copy(
-                    installment = calculation.suggestedMonthlyInstallmentRupiah.toString(),
+                    installment = formatAmountInput(
+                        calculation.suggestedMonthlyInstallmentRupiah.toString(),
+                    ),
                     error = null,
                 )
             }
@@ -116,10 +128,10 @@ class LoanFormViewModel(
                     type = state.type,
                     name = state.name,
                     counterparty = state.counterparty,
-                    principalRupiah = state.principal.toLongOrNull() ?: 0L,
+                    principalRupiah = parseRupiahInput(state.principal) ?: 0L,
                     interestRatePercent = state.interestRate.toDoubleOrNull() ?: 0.0,
                     tenorMonths = state.tenor.toIntOrNull() ?: 0,
-                    monthlyInstallmentRupiah = state.installment.toLongOrNull() ?: 0L,
+                    monthlyInstallmentRupiah = parseRupiahInput(state.installment) ?: 0L,
                     startedAt = startedIso,
                     note = state.note.trim().ifEmpty { null },
                 ),

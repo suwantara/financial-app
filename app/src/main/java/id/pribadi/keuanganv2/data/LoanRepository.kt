@@ -150,6 +150,7 @@ class LoanRepository(private val database: FinanceDatabase) {
     suspend fun payInstallment(loanId: String): String? {
         val loan = loanDao.getById(loanId) ?: return "Pinjaman tidak ditemukan."
         if (loan.status == LoanStatus.SETTLED) return "Pinjaman sudah lunas."
+        if (loan.paidInstallments >= loan.tenorMonths) return "Semua cicilan sudah direkam."
 
         val isHutang = loan.type == LoanType.HUTANG
         try {
@@ -188,6 +189,9 @@ class LoanRepository(private val database: FinanceDatabase) {
         val loan = loanDao.getById(loanId) ?: return "Pinjaman tidak ditemukan."
         if (settled && loan.paidInstallments < loan.tenorMonths) {
             return "Masih ada cicilan yang belum direkam. Rekam dulu atau hapus pinjamannya."
+        }
+        if (!settled && loan.paidInstallments >= loan.tenorMonths) {
+            return "Pinjaman sudah lunas penuh."
         }
         loanDao.update(
             loan.copy(
