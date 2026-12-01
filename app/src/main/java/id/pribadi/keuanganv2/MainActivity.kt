@@ -2,7 +2,9 @@ package id.pribadi.keuanganv2
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import androidx.compose.foundation.layout.Spacer
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.glance.appwidget.updateAll
@@ -59,12 +61,20 @@ class MainActivity : FragmentActivity() {
     /** Deep link tertunda dari widget/intent, dikonsumsi oleh FinanceApp. */
     private val pendingDeepLink = androidx.compose.runtime.mutableStateOf<String?>(null)
 
+    /** Rilis GitHub yang lebih baru; tampil sebagai dialog update. */
+    private val updateAvailable = androidx.compose.runtime.mutableStateOf<id.pribadi.keuanganv2.update.AppUpdate?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         pendingDeepLink.value = intent?.dataString
         lockEnabled = prefs.getBoolean("app_lock_enabled", false)
         lifecycleScope.launch { id.pribadi.keuanganv2.widget.BalanceWidget().updateAll(this@MainActivity) }
+        lifecycleScope.launch {
+            id.pribadi.keuanganv2.update.AppUpdateChecker.checkScheduled(this@MainActivity)?.let {
+                updateAvailable.value = it
+            }
+        }
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP && lockEnabled) {
                 isLocked = true
@@ -87,6 +97,54 @@ class MainActivity : FragmentActivity() {
                         FinanceApp(
                             deepLink = pendingDeepLink.value,
                             onDeepLinkConsumed = { pendingDeepLink.value = null },
+                        )
+                    }
+                    updateAvailable.value?.let { update ->
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { updateAvailable.value = null },
+                            title = { Text("Update tersedia") },
+                            text = {
+                                Column {
+                                    Text(
+                                        text = "Kendali ${update.latestVersion} tersedia " +
+                                            "(terpasang v${BuildConfig.VERSION_NAME}).",
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = "Unduhan berasal dari GitHub. Data keuangan tidak dikirim ke mana pun.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            },
+                            confirmButton = {
+                                androidx.compose.material3.TextButton(onClick = {
+                                    updateAvailable.value = null
+                                    val url = update.downloadUrl
+                                    if (url != null) {
+                                        id.pribadi.keuanganv2.update.downloadAndPromptInstall(
+                                            this@MainActivity,
+                                            url,
+                                        )
+                                    } else {
+                                        startActivity(
+                                            Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl))
+                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                        )
+                                    }
+                                }) {
+                                    Text(
+                                        "Unduh & pasang",
+                                        fontWeight = FontWeight.Bold,
+                                        color = FinanceColors.Accent,
+                                    )
+                                }
+                            },
+                            dismissButton = {
+                                androidx.compose.material3.TextButton(onClick = { updateAvailable.value = null }) {
+                                    Text("Nanti")
+                                }
+                            },
                         )
                     }
                 }

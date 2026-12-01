@@ -37,6 +37,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,9 +46,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.pribadi.keuanganv2.BuildConfig
+import id.pribadi.keuanganv2.update.AppUpdate
+import id.pribadi.keuanganv2.update.AppUpdateChecker
+import id.pribadi.keuanganv2.update.downloadAndPromptInstall
 import id.pribadi.keuanganv2.ui.backup.BackupScreen
 import id.pribadi.keuanganv2.ui.backup.BackupViewModel
+import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 
 /**
  * Layar Lainnya: menu pengaturan berkelompok per fungsi. Tiap baris
@@ -59,6 +66,9 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     var lockEnabled by remember { mutableStateOf(prefs.getBoolean("app_lock_enabled", false)) }
     var remindersEnabled by remember { mutableStateOf(prefs.getBoolean("reminders_enabled", false)) }
+    val scope = rememberCoroutineScope()
+    var updateMessage by remember { mutableStateOf<String?>(null) }
+    var updateDialog by remember { mutableStateOf<id.pribadi.keuanganv2.update.AppUpdate?>(null) }
 
     LaunchedEffect(Unit) {
         lockEnabled = prefs.getBoolean("app_lock_enabled", false)
@@ -167,8 +177,72 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .clickable {
+                    scope.launch {
+                        updateMessage = "Memeriksa update..."
+                        val update = id.pribadi.keuanganv2.update.AppUpdateChecker.checkNow(context)
+                        updateMessage = if (update == null) {
+                            "Aplikasi sudah versi terbaru."
+                        } else {
+                            null
+                        }
+                        updateDialog = update
+                    }
+                },
         )
+
+        updateMessage?.let { message ->
+            Text(
+                text = message,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+        }
+        updateDialog?.let { update ->
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { updateDialog = null },
+                title = { Text("Update tersedia") },
+                text = {
+                    Column {
+                        Text(
+                            text = "Kendali ${update.latestVersion} tersedia " +
+                                "(terpasang v${id.pribadi.keuanganv2.BuildConfig.VERSION_NAME}).",
+                        )
+                        Text(
+                            text = "Unduhan berasal dari GitHub; data keuangan tidak dikirim ke mana pun.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = {
+                        updateDialog = null
+                        val url = update.downloadUrl
+                        if (url != null) {
+                            id.pribadi.keuanganv2.update.downloadAndPromptInstall(context, url)
+                        } else {
+                            context.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse(update.releaseUrl),
+                                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    }) {
+                        Text("Unduh & pasang", fontWeight = FontWeight.Bold, color = FinanceColors.Accent)
+                    }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = { updateDialog = null }) {
+                        Text("Nanti")
+                    }
+                },
+            )
+        }
     }
 }
 

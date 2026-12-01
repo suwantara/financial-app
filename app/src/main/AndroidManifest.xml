@@ -4,6 +4,14 @@
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Update dalam aplikasi via GitHub Releases: pemeriksa versi + unduh
+         APK. Satu-satunya penggunaan jaringan di aplikasi ini; data
+         keuangan tidak pernah dikirim ke mana pun. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Menampilkan installer sistem setelah APK update terunduh; user
+         memberi izin "instal aplikasi tidak dikenal" sekali saja. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- enableOnBackInvokedCallback=false = keluar dari predictive back
          bawaan Android 16. Saat true (default targetSdk 36+), sistem menimpa
          transisi aplikasi dengan animasi "kartu mengecil" saat tekan balik

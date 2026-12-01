@@ -2,6 +2,15 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
 
+## [0.14.0] - 2026-12-01
+
+### Added
+- Pemeriksa update otomatis: saat dibuka (maks. tiap 4 jam) aplikasi mengecek rilis terakhir di GitHub dan menawarkan dialog "Unduh & pasang"; cek manual lewat ketukan footer versi di Lainnya
+- APK rilis diunggah ke GitHub Releases sehingga pemeriksa selalu menemukan paket terbaru; distribusi ke tester tidak lagi lewat kirim-file manual
+
+### Changed
+- Menambah permission `INTERNET` dan `REQUEST_INSTALL_PACKAGES`, dipakai hanya untuk memeriksa & memasang update; data keuangan tetap tidak dikirim ke mana pun
+
 ## [0.13.1] - 2026-12-01
 
 ### Fixed
