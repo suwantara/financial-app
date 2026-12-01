@@ -54,6 +54,7 @@ import id.pribadi.keuanganv2.ui.backup.BackupScreen
 import id.pribadi.keuanganv2.ui.backup.BackupViewModel
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -67,6 +68,7 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
     var lockEnabled by remember { mutableStateOf(prefs.getBoolean("app_lock_enabled", false)) }
     var remindersEnabled by remember { mutableStateOf(prefs.getBoolean("reminders_enabled", false)) }
     val scope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
     var updateMessage by remember { mutableStateOf<String?>(null) }
     var updateDialog by remember { mutableStateOf<id.pribadi.keuanganv2.update.AppUpdate?>(null) }
 
@@ -75,10 +77,19 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
         remindersEnabled = prefs.getBoolean("reminders_enabled", false)
     }
 
+    // Status cek update dirender di bawah footer versi yang letaknya di
+    // dasar kolom; gulir otomatis agar pesan selalu terlihat.
+    LaunchedEffect(updateMessage) {
+        if (updateMessage != null) {
+            delay(150)
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
