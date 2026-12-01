@@ -110,3 +110,16 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+
+// Salin APK release ke nama berisi versi + arsitektur, siap diunggah ke
+// GitHub Releases. APK memuat 4 ABI (arm64-v8a, armeabi-v7a, x86, x86_64),
+// jadi dilabeli universal.
+val releaseVersionName = android.defaultConfig.versionName
+tasks.register("nameReleaseApk") {
+    val apk = layout.buildDirectory.file("outputs/apk/release/app-release.apk")
+    val named = layout.buildDirectory.file("outputs/apk/release/Kendali-v$releaseVersionName-universal.apk")
+    outputs.file(named)
+    doLast {
+        apk.get().asFile.copyTo(named.get().asFile, overwrite = true)
+    }
+}
