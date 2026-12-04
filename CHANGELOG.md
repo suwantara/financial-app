@@ -2,6 +2,14 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
 
+## [0.14.1] - 2026-12-05
+
+### Fixed
+- Form dompet menolak penambahan Bank dan E-Wallet: ViewModel selalu mengirim jaringan kartu default sehingga validasi repository menolak tipe non-kartu. Data kartu kini hanya dikirim untuk jenis Kartu
+- Nomor kartu bisa berantakan saat diketik cepat: field nomor dan masa berlaku sekarang memakai `rememberMaskedField` yang memetakan kursor per digit
+- Force close saat menekan Bayar di Langganan: layar pembayaran membungkus form transaksi yang sudah scrollable di dalam scroller lain (nested scroll). Scroll luar dihapus
+- Validasi dompet diekstrak ke fungsi murni dan dikunci oleh `WalletAccountValidationTest` (8 kasus)
+
 ## [0.14.0] - 2026-12-01
 
 ### Added
