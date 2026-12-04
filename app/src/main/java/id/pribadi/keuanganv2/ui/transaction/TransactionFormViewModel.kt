@@ -243,7 +243,7 @@ class TransactionFormViewModel(
             _error.value = null
             _isBusy.value = true
             try {
-                // Transaksi tersimpan dulu; foto diterapkan setelahnya —
+                // Transaksi tersimpan dulu; foto diterapkan setelahnya.
                 // kegagalan foto tidak membatalkan transaksi.
                 val targetId: String = if (editing != null) {
                     repository.updateTransaction(

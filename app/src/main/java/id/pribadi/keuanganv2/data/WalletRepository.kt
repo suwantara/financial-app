@@ -14,7 +14,7 @@ object WalletAccountType {
     const val CARD = "card"
 }
 
-/** 'visa' | 'mastercard' — jaringan kartu debit/kredit. */
+/** 'visa' | 'mastercard': jaringan kartu debit/kredit. */
 object CardNetwork {
     const val VISA = "visa"
     const val MASTERCARD = "mastercard"

@@ -58,7 +58,7 @@ fun CsvExportScreen(onBack: () -> Unit) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SettingsSubHeader(title = "Export CSV", onBack = onBack)
 
@@ -113,7 +113,7 @@ fun CsvExportScreen(onBack: () -> Unit) {
                 )
                 Text(
                     text = "Menyiapkan file...",
-                    modifier = Modifier.padding(start = 10.dp),
+                    modifier = Modifier.padding(start = 8.dp),
                     fontWeight = FontWeight.Bold,
                 )
             } else {

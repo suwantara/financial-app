@@ -19,7 +19,7 @@ import java.net.URL
  * Update dalam aplikasi lewat GitHub Releases: aplikasi mengecek rilis
  * terakhir, menawarkan unduhan bila lebih baru, lalu membuka installer
  * sistem. Satu-satunya tujuan jaringan aplikasi ini adalah cek dan unduh
- * update — data keuangan tidak pernah dikirim ke mana pun.
+ * update: data keuangan tidak pernah dikirim ke mana pun.
  */
 data class AppUpdate(
     val latestVersion: String,
@@ -37,7 +37,7 @@ object AppUpdateChecker {
     const val THROTTLE_MS: Long = 4 * 60 * 60 * 1000
 
     /**
-     * Bandingkan versi per segmen angka ("0.13.1" vs "v0.14.0" — prefiks v
+     * Bandingkan versi per segmen angka ("0.13.1" vs "v0.14.0": prefiks v
      * diabaikan). Benar bila latest lebih baru dari versi terpasang.
      */
     fun isNewer(current: String, latest: String): Boolean {
@@ -56,7 +56,7 @@ object AppUpdateChecker {
 
     /**
      * Ambil rilis terakhir dari GitHub. Gagal (offline, rate limit) kembali
-     * null tanpa suara — pemeriksaan tidak boleh mengganggu pemakaian.
+     * null tanpa suara: pemeriksaan tidak boleh mengganggu pemakaian.
      */
     suspend fun fetchLatest(): AppUpdate? = withContext(Dispatchers.IO) {
         try {
@@ -120,13 +120,13 @@ object AppUpdateChecker {
 
 /**
  * Unduh APK lewat DownloadManager sistem (notifikasi progres bawaan),
- * lalu setelah selesai buka installer sistem. User menekan "Pasang" —
+ * lalu setelah selesai buka installer sistem. User menekan "Pasang".
  * sesuai model keamanan Android untuk APK di luar Play Store.
  */
 fun downloadAndPromptInstall(context: Context, downloadUrl: String) {
     val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
     val request = DownloadManager.Request(Uri.parse(downloadUrl))
-        .setTitle("Kendali — pembaruan aplikasi")
+        .setTitle("Kendali: pembaruan aplikasi")
         .setDescription("Setelah selesai, ketuk untuk memasang versi baru.")
         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
         .setMimeType("application/vnd.android.package-archive")
@@ -158,7 +158,7 @@ fun downloadAndPromptInstall(context: Context, downloadUrl: String) {
     // RECEIVER_EXPORTED memang diperlukan: ACTION_DOWNLOAD_COMPLETE dikirim
     // oleh com.android.providers.downloads (UID tersendiri, bukan system
     // UID), sehingga receiver NOT_EXPORTED tidak pernah menerimanya. Aman
-    // karena action ini protected broadcast — aplikasi lain tidak dapat
+    // karena action ini protected broadcast: aplikasi lain tidak dapat
     // memalsukannya.
     ContextCompat.registerReceiver(
         context,

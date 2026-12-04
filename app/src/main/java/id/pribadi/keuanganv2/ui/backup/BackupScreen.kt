@@ -52,13 +52,13 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit = {}) {
     var showRestoreDialog by remember { mutableStateOf(false) }
 
     // Tidak memakai verticalScroll sendiri: layar ini tertanam di Pengaturan
-    // yang sudah scrollable — nested scroll sama arah = crash constraint.
+    // yang sudah scrollable: nested scroll sama arah = crash constraint.
     Column(
         modifier = Modifier
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "Cadangan & pemulihan.",
                 style = MaterialTheme.typography.headlineMedium,
@@ -281,7 +281,7 @@ fun BackupCard(title: String, content: @Composable androidx.compose.foundation.l
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = title,
@@ -327,9 +327,9 @@ private fun FilePickerRow(pickedName: String?, onPicked: (android.net.Uri, Strin
             }
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-            .padding(14.dp),
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
             imageVector = Icons.Filled.FolderOpen,

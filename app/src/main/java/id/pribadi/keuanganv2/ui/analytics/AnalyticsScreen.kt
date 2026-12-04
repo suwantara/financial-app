@@ -59,7 +59,7 @@ fun AnalyticsScreen(viewModel: AnalyticsViewModel) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
             text = "Lihat ke mana arus uangmu bergerak.",
@@ -124,7 +124,7 @@ private fun NetCard(state: AnalyticsUiState) {
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
-            .padding(18.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
@@ -279,7 +279,7 @@ private fun TrendRow(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
             modifier = Modifier
@@ -312,8 +312,8 @@ private fun ChartCard(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -389,7 +389,7 @@ private fun CategoryBreakdown(shares: List<CategoryShare>) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(start = 48.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ShareBar(
                         fraction = fraction,
@@ -432,7 +432,7 @@ private fun CategoryBreakdown(shares: List<CategoryShare>) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(start = 48.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ShareBar(fraction = restTotal.toFloat() / total.toFloat(), modifier = Modifier.weight(1f))
                     Text(

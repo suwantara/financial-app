@@ -27,8 +27,8 @@ android {
         applicationId = "id.pribadi.keuanganv2"
         minSdk = 29
         targetSdk = 37
-        versionCode = 18
-        versionName = "0.14.1"
+        versionCode = 19
+        versionName = "0.15.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -116,6 +116,7 @@ dependencies {
 // jadi dilabeli universal.
 val releaseVersionName = android.defaultConfig.versionName
 tasks.register("nameReleaseApk") {
+    dependsOn("assembleRelease")
     val apk = layout.buildDirectory.file("outputs/apk/release/app-release.apk")
     val named = layout.buildDirectory.file("outputs/apk/release/Kendali-v$releaseVersionName-universal.apk")
     outputs.file(named)

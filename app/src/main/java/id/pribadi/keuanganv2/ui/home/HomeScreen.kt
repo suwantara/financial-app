@@ -102,7 +102,7 @@ fun HomeScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Entrance(index = 0, reducedMotion = reducedMotion) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -122,7 +122,7 @@ fun HomeScreen(
             }
 
             Entrance(index = 1, reducedMotion = reducedMotion) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "PERIODE PENCATATAN",
                         style = MaterialTheme.typography.labelSmall,
@@ -226,8 +226,8 @@ private fun SummaryCard(state: HomeUiState, reducedMotion: Boolean) {
         modifier = Modifier
             .fillMaxWidth()
             .background(FinanceColors.Accent, RoundedCornerShape(20.dp))
-            .padding(22.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -273,8 +273,8 @@ private fun SummaryCard(state: HomeUiState, reducedMotion: Boolean) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(FinanceColors.OnAccentLine, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .background(FinanceColors.OnAccentLine, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 LoanInfoLine(
@@ -329,7 +329,7 @@ private fun BudgetMeter(limitRupiah: Long, spentRupiah: Long) {
         "Sisa ${formatRupiahCompact(kotlin.math.max(0, limitRupiah - spentRupiah))}"
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -357,7 +357,7 @@ private fun Metric(label: String, amount: Long, chipColor: Color, modifier: Modi
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
             modifier = Modifier
@@ -392,8 +392,8 @@ private fun Metric(label: String, amount: Long, chipColor: Color, modifier: Modi
 @Composable
 private fun QuickActions(onAddTransaction: (String) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        QuickAction("Masuk", TransactionType.INCOME, FinanceColors.AccentSoft, FinanceColors.Accent, onAddTransaction, Modifier.weight(1f))
-        QuickAction("Keluar", TransactionType.EXPENSE, FinanceColors.NegativeSoft, FinanceColors.Negative, onAddTransaction, Modifier.weight(1f))
+        QuickAction("Catat masuk", TransactionType.INCOME, FinanceColors.AccentSoft, FinanceColors.Accent, onAddTransaction, Modifier.weight(1f))
+        QuickAction("Catat keluar", TransactionType.EXPENSE, FinanceColors.NegativeSoft, FinanceColors.Negative, onAddTransaction, Modifier.weight(1f))
     }
 }
 
@@ -453,7 +453,7 @@ private fun RecentSection(
     onOpenTransaction: (String) -> Unit,
     onSeeAll: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 text = "Transaksi bulan ini",
@@ -463,7 +463,7 @@ private fun RecentSection(
                 letterSpacing = (-0.2).sp,
             )
             Text(
-                text = "Kelompok per tanggal",
+                text = "Diurutkan per tanggal",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -487,7 +487,7 @@ private fun RecentSection(
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
-                    .padding(22.dp),
+                    .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -530,7 +530,7 @@ private fun RecentSection(
         if (recent.size > HOME_RECENT_LIMIT) {
             OutlinedButton(
                 onClick = onSeeAll,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier
                     .fillMaxWidth()

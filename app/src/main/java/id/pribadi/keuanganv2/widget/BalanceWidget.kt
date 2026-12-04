@@ -70,7 +70,7 @@ class BalanceWidget : GlanceAppWidget() {
                         .fillMaxSize()
                         .background(ColorProvider(FinanceColors.Canvas))
                         .cornerRadius(16.dp)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
                     horizontalAlignment = Alignment.Start,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -132,7 +132,7 @@ class BalanceWidget : GlanceAppWidget() {
                 .height(32.dp)
                 .background(ColorProvider(container))
                 .cornerRadius(9.dp)
-                .padding(horizontal = 10.dp)
+                .padding(horizontal = 8.dp)
                 .clickable(
                     onClick = actionStartActivity(intent, actionParametersOf()),
                 ),

@@ -52,9 +52,9 @@ fun SubscriptionsScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "Layanan rutin, lebih terencana.",
                 style = MaterialTheme.typography.headlineMedium,
@@ -110,7 +110,7 @@ fun SubscriptionsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
-                    .padding(22.dp),
+                    .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -154,7 +154,7 @@ private fun TotalCard(activeCount: Int, monthlyEquivalentRupiah: Long) {
         modifier = Modifier
             .fillMaxWidth()
             .background(FinanceColors.LavenderSoft, RoundedCornerShape(16.dp))
-            .padding(15.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -204,10 +204,10 @@ private fun SubscriptionCard(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
-            .padding(17.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
@@ -249,7 +249,7 @@ private fun SubscriptionCard(
                         if (subscription.isActive) FinanceColors.AccentSoft else FinanceColors.SurfaceMuted,
                         RoundedCornerShape(12.dp),
                     )
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
             )
         }
 

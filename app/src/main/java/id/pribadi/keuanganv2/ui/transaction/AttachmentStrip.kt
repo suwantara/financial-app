@@ -44,7 +44,7 @@ fun AttachmentStrip(
     val visibleExisting = existing.filter { it.id !in removedIds }
     if (visibleExisting.isEmpty() && stagedUris.isEmpty()) return
 
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         visibleExisting.forEach { attachment ->
             item(key = "saved_${attachment.id}") {
                 AttachmentThumb(

@@ -76,7 +76,7 @@ fun WalletFormScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -156,7 +156,7 @@ fun WalletFormScreen(
                             modifier = Modifier
                                 .clickable { viewModel.onNameChange(preset.name) }
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp))
-                                .padding(horizontal = 13.dp, vertical = 10.dp),
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
                         )
                     }
                 }
@@ -303,7 +303,7 @@ fun WalletFormScreen(
             )
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
             OutlinedButton(
                 onClick = onSaved,
                 enabled = !state.isBusy,
@@ -354,7 +354,7 @@ private fun TypeSegment(
                 if (selected) FinanceColors.Accent else MaterialTheme.colorScheme.outline,
                 RoundedCornerShape(12.dp),
             )
-            .padding(vertical = 14.dp),
+            .padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(

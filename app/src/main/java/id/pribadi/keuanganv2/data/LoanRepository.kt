@@ -15,7 +15,7 @@ object LoanType {
     const val PIUTANG = "piutang"
 }
 
-/** 'tahun' | 'bulan' — dasar hitung bunga. */
+/** 'tahun' | 'bulan': dasar hitung bunga. */
 object InterestPeriod {
     const val YEAR = "tahun"
     const val MONTH = "bulan"

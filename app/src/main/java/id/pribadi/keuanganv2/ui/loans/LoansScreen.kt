@@ -65,9 +65,9 @@ fun LoansScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "Hutang & piutang.",
                 style = MaterialTheme.typography.headlineMedium,
@@ -82,7 +82,7 @@ fun LoansScreen(
             )
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SummaryCard(
                 label = "Hutang",
                 hint = "Saya harus membayar",
@@ -162,7 +162,7 @@ fun LoansScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
-                    .padding(22.dp),
+                    .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -242,7 +242,7 @@ private fun FilterChipSmall(
                 if (selected) FinanceColors.AccentSoft else MaterialTheme.colorScheme.surface,
                 RoundedCornerShape(12.dp),
             )
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(

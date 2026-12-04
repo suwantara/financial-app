@@ -142,9 +142,9 @@ private fun TransactionRow(
                 onClick = onClick,
                 onClickLabel = "Buka ${item.transaction.title}",
             )
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         CategoryIcon(
             categoryId = item.transaction.categoryId,

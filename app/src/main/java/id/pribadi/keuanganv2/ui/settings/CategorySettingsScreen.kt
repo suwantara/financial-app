@@ -75,7 +75,7 @@ fun CategorySettingsScreen(onBack: () -> Unit) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SettingsSubHeader(title = "Kategori", onBack = onBack)
 
@@ -147,7 +147,7 @@ fun CategorySettingsScreen(onBack: () -> Unit) {
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "Daftar",
                 style = MaterialTheme.typography.titleSmall,
@@ -240,7 +240,7 @@ private fun TypeSegment(
                 if (selected) FinanceColors.Accent else MaterialTheme.colorScheme.outline,
                 RoundedCornerShape(12.dp),
             )
-            .padding(vertical = 14.dp),
+            .padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(

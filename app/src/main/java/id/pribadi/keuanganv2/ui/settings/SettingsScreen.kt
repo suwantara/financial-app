@@ -93,7 +93,7 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "Keuanganmu, tetap dalam kendalimu.",
                 style = MaterialTheme.typography.headlineMedium,
@@ -269,14 +269,14 @@ private fun MenuRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick, onClickLabel = title)
-            .padding(horizontal = 4.dp, vertical = 14.dp),
+            .padding(horizontal = 4.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(13.dp)),
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -308,7 +308,7 @@ private fun SettingsCard(content: @Composable androidx.compose.foundation.layout
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)),
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp)),
     ) {
         content()
     }

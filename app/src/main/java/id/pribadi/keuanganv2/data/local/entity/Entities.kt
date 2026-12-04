@@ -136,7 +136,7 @@ data class WalletAccountEntity(
     @ColumnInfo(name = "note") val note: String?,
     @ColumnInfo(name = "created_at") val createdAt: String,
     @ColumnInfo(name = "updated_at") val updatedAt: String,
-    /** 'visa' | 'mastercard' — hanya untuk type = 'card'. */
+    /** 'visa' | 'mastercard': hanya untuk type = 'card'. */
     @ColumnInfo(name = "card_network") val cardNetwork: String? = null,
     /** MM/YY masa berlaku kartu; hanya untuk type = 'card'. */
     @ColumnInfo(name = "card_expiry") val cardExpiry: String? = null,
@@ -161,7 +161,7 @@ data class LoanEntity(
     @ColumnInfo(name = "monthly_installment_rupiah") val monthlyInstallmentRupiah: Long,
     /** Total kewajiban = pokok + estimasi bunga flat selama tenor. */
     @ColumnInfo(name = "total_rupiah") val totalRupiah: Long,
-    /** 'tahun' | 'bulan' — dasar hitung bunga. */
+    /** 'tahun' | 'bulan': dasar hitung bunga. */
     @ColumnInfo(name = "interest_period", defaultValue = "tahun") val interestPeriod: String = "tahun",
     /** YYYY-MM-DD pencairan/jatuh tempo cicilan pertama. */
     @ColumnInfo(name = "started_at") val startedAt: String,

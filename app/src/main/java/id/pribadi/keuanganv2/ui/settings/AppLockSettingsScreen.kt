@@ -53,7 +53,7 @@ fun AppLockSettingsScreen(onBack: () -> Unit) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SettingsSubHeader(title = "Kunci aplikasi", onBack = onBack)
 

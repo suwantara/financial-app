@@ -2,6 +2,18 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
 
+## [0.15.0] - 2026-12-05
+
+### Changed
+- Kontras non-teks diperbaiki: batas field, tombol, dan kartu kini memakai `LineStrong` (4.0:1 di permukaan, 4.4:1 di kanvas, lolos WCAG 3:1) lewat pemetaan `outline` di tema, jadi seluruh layar ikut membaik tanpa pengecualian
+- Skala spacing diseragamkan ke 4/8/12/16/20/24 dp dan radius ke 4/8/12/16/20 dp; nilai menyimpang (10/13/14/15/17/18/22) dinormalisasi di seluruh UI
+- Target sentuh chip penyedia dan tombol pil dinaikkan ke minimal 44 dp
+- Microcopy: tombol cepat Beranda menjadi "Catat masuk" dan "Catat keluar", subjudul daftar transaksi menjadi "Diurutkan per tanggal", em dash dihapus dari teks dan komentar
+- `docs/DESIGN.md` baru: arah desain, dial ENERGY 2/RHYTHM 2/MOTION 2, token kontras terukur, skala spacing/radius, dan aturan microcopy
+
+### Fixed
+- Tugas `nameReleaseApk` kini bergantung pada `assembleRelease` sehingga APK selalu di salinan setelah build selesai
+
 ## [0.14.1] - 2026-12-05
 
 ### Fixed

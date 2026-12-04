@@ -60,12 +60,12 @@ fun DueSubscriptionsSection(
         modifier = modifier
             .fillMaxWidth()
             .background(FinanceColors.LavenderSoft, RoundedCornerShape(20.dp))
-            .padding(15.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -104,9 +104,9 @@ fun DueSubscriptionsSection(
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
                     .border(1.dp, FinanceColors.LavenderLine, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 11.dp, vertical = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 // Garis tepi membawa status, bukan dekorasi.
                 Box(

@@ -13,7 +13,12 @@ object FinanceColors {
     val Surface = Color(0xFF17181B)
     val SurfaceRaised = Color(0xFF212226)
     val SurfaceMuted = Color(0xFF292A2E)
+    // Garis dekoratif (pemisah halus), bukan batas kontrol.
     val Line = Color(0xFF2A2B2F)
+    // Batas kontrol dan kartu: 4.0:1 di Surface, 4.4:1 di Canvas, lolos
+    // ambang non-teks WCAG 3:1. Line lama hanya 1.3:1 sehingga field dan
+    // kartu nyaris tak terlihat.
+    val LineStrong = Color(0xFF76787A)
     val Ink = Color(0xFFF6F7F2)
     val Muted = Color(0xFFA3A5A2)
 
