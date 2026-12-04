@@ -1,18 +1,34 @@
 package id.pribadi.keuanganv2.ui.navigation
 
 import android.content.Intent
+import android.content.Context
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import id.pribadi.keuanganv2.KeuanganApplication
+import id.pribadi.keuanganv2.ui.home.WelcomeScreen
+import kotlinx.coroutines.flow.first
 import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.outlined.Receipt
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -20,22 +36,21 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Wallet
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Wallet
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -66,6 +81,7 @@ import id.pribadi.keuanganv2.ui.settings.AppLockSettingsScreen
 import id.pribadi.keuanganv2.ui.settings.ReminderSettingsScreen
 import id.pribadi.keuanganv2.ui.settings.CategorySettingsScreen
 import id.pribadi.keuanganv2.ui.settings.BudgetSettingsScreen
+import id.pribadi.keuanganv2.ui.settings.CurrencyRatesScreen
 import id.pribadi.keuanganv2.ui.settings.CsvExportScreen
 import id.pribadi.keuanganv2.ui.backup.BackupScreen
 import id.pribadi.keuanganv2.ui.backup.BackupViewModel
@@ -73,8 +89,11 @@ import id.pribadi.keuanganv2.ui.wallet.WalletFormScreen
 import id.pribadi.keuanganv2.ui.wallet.WalletFormViewModel
 import id.pribadi.keuanganv2.ui.wallet.WalletScreen
 import id.pribadi.keuanganv2.ui.wallet.WalletViewModel
-import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.ui.home.HomeScreen
+import id.pribadi.keuanganv2.ui.planning.CategoryBudgetsScreen
+import id.pribadi.keuanganv2.ui.planning.PlanningHomeScreen
+import id.pribadi.keuanganv2.ui.planning.SavingsGoalsScreen
+import id.pribadi.keuanganv2.ui.planning.RecurringScreen
 import id.pribadi.keuanganv2.ui.transaction.TransactionFormScreen
 import id.pribadi.keuanganv2.ui.transaction.TransactionFormViewModel
 
@@ -87,10 +106,9 @@ private data class TabDestination(
 
 private val tabs = listOf(
     TabDestination("home", "Beranda", Icons.Outlined.Home, Icons.Filled.Home),
+    TabDestination("history", "Transaksi", Icons.Outlined.Receipt, Icons.Filled.Receipt),
+    TabDestination("planning", "Anggaran & Tagihan", Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
     TabDestination("analytics", "Analitik", Icons.Outlined.BarChart, Icons.Filled.BarChart),
-    TabDestination("subscriptions", "Langganan", Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
-    TabDestination("wallet", "Dompet", Icons.Outlined.Wallet, Icons.Filled.Wallet),
-    TabDestination("settings", "Lainnya", Icons.Outlined.Settings, Icons.Filled.Settings),
 )
 
 /** Kecepatan gerak navigasi: cukup cepat tanpa terasa terburu-buru. */
@@ -117,16 +135,49 @@ private fun OpaqueScreen(content: @Composable () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FinanceApp(
+    isDarkTheme: Boolean,
+    onThemeChange: (Boolean) -> Unit,
     deepLink: String? = null,
     onDeepLinkConsumed: () -> Unit = {},
+    sharedInvoice: Pair<Uri, Boolean>? = null,
+    onSharedInvoiceConsumed: () -> Unit = {},
 ) {
+    val app = LocalContext.current.applicationContext as KeuanganApplication
+    val appearance = remember(app) { app.getSharedPreferences("appearance", Context.MODE_PRIVATE) }
+    var showWelcome by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(app, deepLink, sharedInvoice) {
+        if (showWelcome == null) {
+            val returningUser = appearance.getBoolean("welcome_seen", false)
+            showWelcome = !returningUser && deepLink == null && sharedInvoice == null && runCatching {
+                val database = app.database
+                database.transactionDao().count() == 0 &&
+                    database.subscriptionDao().count() == 0 &&
+                    database.walletAccountDao().getAll().size <= 1 &&
+                    database.loanDao().observeAll().first().isEmpty()
+            }.getOrDefault(false)
+            if (showWelcome == false) appearance.edit().putBoolean("welcome_seen", true).apply()
+        }
+    }
+    when (showWelcome) {
+        null -> return
+        true -> if (deepLink == null && sharedInvoice == null) {
+            WelcomeScreen {
+                appearance.edit().putBoolean("welcome_seen", true).apply()
+                showWelcome = false
+            }
+            return
+        }
+        false -> Unit
+    }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    val isTabRoute = tabs.any { it.route == currentRoute }
+    val isTabRoute = isTabDestination(currentRoute)
+    var quickEntry by rememberSaveable { mutableStateOf(false) }
 
     // Deep link dari widget/intent: tangani sekali lalu tandai sudah dipakai.
     LaunchedEffect(deepLink) {
@@ -134,6 +185,10 @@ fun FinanceApp(
             navController.handleDeepLink(Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)))
             onDeepLinkConsumed()
         }
+    }
+
+    LaunchedEffect(sharedInvoice) {
+        if (sharedInvoice != null) quickEntry = true
     }
 
     Scaffold(
@@ -148,54 +203,43 @@ fun FinanceApp(
             // muncul/hilang seketika saat navigasi commit; gerak halus tetap
             // ada pada transisi layar yang murni fase draw.
             if (isTabRoute) {
-                NavigationBar {
-                tabs.forEach { tab ->
-                    val selected = currentRoute == tab.route
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            navController.navigate(tab.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                    tabs.forEachIndexed { index, tab ->
+                        if (index == 2) {
+                            Box(Modifier.align(Alignment.CenterVertically).padding(horizontal = 4.dp)) {
+                                FloatingActionButton(
+                                    onClick = { quickEntry = true },
+                                    shape = CircleShape,
+                                    modifier = Modifier.size(48.dp),
+                                    containerColor = id.pribadi.keuanganv2.ui.theme.FinanceColors.BalanceSurface,
+                                    contentColor = id.pribadi.keuanganv2.ui.theme.FinanceColors.BalanceInk,
+                                    elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                                ) {
+                                    Icon(Icons.Filled.Add, contentDescription = "Catat transaksi")
+                                }
                             }
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = if (selected) tab.filled else tab.outlined,
-                                contentDescription = tab.label,
-                            )
-                        },
-                        label = { Text(tab.label) },
-                    )
-                }
-                }
-            }
-        },
-        floatingActionButton = {
-            // FAB hanya di Beranda; jenis pemasukan/pengeluaran dipilih di form.
-            // Muncul dengan scale agar terasa "tumbuh" dari titik tekan.
-            AnimatedVisibility(
-                visible = currentRoute == "home",
-                enter = scaleIn(
-                    initialScale = 0.8f,
-                    animationSpec = tween(NAV_MS, easing = FastOutSlowInEasing),
-                ) + fadeIn(tween(NAV_MS)),
-                exit = scaleOut(
-                    targetScale = 0.8f,
-                    animationSpec = tween(NAV_MS, easing = FastOutSlowInEasing),
-                ) + fadeOut(tween(NAV_MS)),
-            ) {
-                FloatingActionButton(
-                    onClick = { navController.navigate("transaction/new") },
-                    containerColor = FinanceColors.Accent,
-                    contentColor = FinanceColors.OnAccent,
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = "Catat transaksi",
-                    )
+                        }
+                        val selected = currentRoute == tab.route
+                        NavigationBarItem(
+                            selected = selected,
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                            ),
+                            onClick = {
+                                navController.navigate(tab.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = {
+                                Icon(if (selected) tab.filled else tab.outlined, contentDescription = null)
+                            },
+                            label = { Text(tab.label, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
+                        )
+                    }
                 }
             }
         },
@@ -253,7 +297,8 @@ fun FinanceApp(
                         onAddTransaction = { type -> navController.navigate("transaction/new?type=$type") },
                         onOpenTransaction = { id -> navController.navigate("transaction/$id") },
                         onPaySubscription = { id -> navController.navigate("subscription/$id/pay") },
-                        onSeeAllHistory = { navController.navigate("history") },
+                        onSeeAllHistory = { navController.navigate("history") { launchSingleTop = true } },
+                        onOpenWallets = { navController.navigate("wallet") },
                     )
                 }
             }
@@ -261,7 +306,7 @@ fun FinanceApp(
                 OpaqueScreen {
                     HistoryScreen(
                         viewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = HistoryViewModel.Factory),
-                        onBack = { navController.popBackStack() },
+                        onBack = null,
                         onOpenTransaction = { id -> navController.navigate("transaction/$id") },
                     )
                 }
@@ -325,8 +370,27 @@ fun FinanceApp(
                 val viewModel: AnalyticsViewModel =
                     androidx.lifecycle.viewmodel.compose.viewModel(factory = AnalyticsViewModel.Factory)
                 OpaqueScreen {
-                    AnalyticsScreen(viewModel = viewModel)
+                    AnalyticsScreen(viewModel = viewModel, onOpenSettings = { navController.navigate("settings") })
                 }
+            }
+            composable("planning") {
+                OpaqueScreen {
+                    PlanningHomeScreen(onOpen = { route -> navController.navigate(route) })
+                }
+            }
+            composable("budgets") {
+                OpaqueScreen {
+                    CategoryBudgetsScreen(
+                        onBack = { navController.popBackStack() },
+                        onGlobalBudget = { navController.navigate("settings/budget") },
+                    )
+                }
+            }
+            composable("goals") {
+                OpaqueScreen { SavingsGoalsScreen(onBack = { navController.popBackStack() }) }
+            }
+            composable("recurring") {
+                OpaqueScreen { RecurringScreen(onBack = { navController.popBackStack() }) }
             }
             composable("subscriptions") {
                 OpaqueScreen {
@@ -391,7 +455,11 @@ fun FinanceApp(
             }
             composable("settings") {
                 OpaqueScreen {
-                    SettingsScreen(onOpen = { route -> navController.navigate(route) })
+                    SettingsScreen(
+                        isDarkTheme = isDarkTheme,
+                        onThemeChange = onThemeChange,
+                        onOpen = { route -> navController.navigate(route) },
+                    )
                 }
             }
             composable("settings/lock") {
@@ -407,6 +475,11 @@ fun FinanceApp(
             composable("settings/budget") {
                 OpaqueScreen {
                     BudgetSettingsScreen(onBack = { navController.popBackStack() })
+                }
+            }
+            composable("settings/rates") {
+                OpaqueScreen {
+                    CurrencyRatesScreen(onBack = { navController.popBackStack() })
                 }
             }
             composable("loans") {
@@ -503,6 +576,31 @@ fun FinanceApp(
                     )
                 }
             }
+        }
+    }
+    if (quickEntry) {
+        val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
+                as id.pribadi.keuanganv2.KeuanganApplication
+        val close = { quickEntry = false }
+        val owner = androidx.compose.runtime.remember {
+            object : androidx.lifecycle.ViewModelStoreOwner {
+                override val viewModelStore = androidx.lifecycle.ViewModelStore()
+            }
+        }
+        androidx.compose.runtime.DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
+        val form: TransactionFormViewModel = viewModel(
+            viewModelStoreOwner = owner,
+            factory = TransactionFormViewModel.factory(app, null, null, close),
+        )
+        val busy by form.isBusy.collectAsState()
+        LaunchedEffect(sharedInvoice) {
+            sharedInvoice?.let { (uri, pdf) ->
+                form.scanSharedInvoice(uri, pdf)
+                onSharedInvoiceConsumed()
+            }
+        }
+        ModalBottomSheet(onDismissRequest = { if (!busy) close() }) {
+            TransactionFormScreen(null, null, close, form, quickEntry = true)
         }
     }
 }

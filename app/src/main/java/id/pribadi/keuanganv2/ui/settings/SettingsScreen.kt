@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.Notifications
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.outlined.TextSnippet
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +43,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -62,7 +66,11 @@ import kotlinx.coroutines.launch
  * membuka layar submenu tersendiri.
  */
 @Composable
-fun SettingsScreen(onOpen: (String) -> Unit) {
+fun SettingsScreen(
+    isDarkTheme: Boolean,
+    onThemeChange: (Boolean) -> Unit,
+    onOpen: (String) -> Unit,
+) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     var lockEnabled by remember { mutableStateOf(prefs.getBoolean("app_lock_enabled", false)) }
@@ -108,7 +116,29 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
             )
         }
 
-        // ===== KEAMANAN =====
+        SectionLabel("Tampilan")
+        SettingsCard {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Mode gelap", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        if (isDarkTheme) "Tema gelap aktif" else "Tema terang aktif",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = isDarkTheme,
+                    onCheckedChange = onThemeChange,
+                    modifier = Modifier.semantics { contentDescription = "Mode gelap" },
+                )
+            }
+        }
+
         SectionLabel("Keamanan")
         SettingsCard {
             MenuRow(
@@ -119,7 +149,6 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
             )
         }
 
-        // ===== PENGINGAT =====
         SectionLabel("Pengingat")
         SettingsCard {
             MenuRow(
@@ -130,7 +159,6 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
             )
         }
 
-        // ===== PERENCANAAN =====
         SectionLabel("Perencanaan")
         SettingsCard {
             MenuRow(
@@ -151,7 +179,16 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
             )
         }
 
-        // ===== DATA & CADANGAN =====
+        SectionLabel("Mata uang")
+        SettingsCard {
+            MenuRow(
+                icon = Icons.Outlined.CurrencyExchange,
+                title = "Kurs mata uang",
+                summary = "Kurs otomatis dan riwayat USD, SGD, EUR",
+                onClick = { onOpen("settings/rates") },
+            )
+        }
+
         SectionLabel("Data & cadangan")
         SettingsCard {
             MenuRow(
@@ -176,7 +213,7 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
             )
             MenuRow(
                 icon = Icons.Outlined.TextSnippet,
-                title = "Export CSV",
+                title = "Ekspor laporan",
                 summary = "Semua transaksi ke spreadsheet",
                 onClick = { onOpen("settings/csv") },
             )

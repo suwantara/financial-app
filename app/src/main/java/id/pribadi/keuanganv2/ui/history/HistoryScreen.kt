@@ -13,10 +13,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import id.pribadi.keuanganv2.data.TransactionType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -36,11 +41,23 @@ import id.pribadi.keuanganv2.util.formatMonth
 @Composable
 fun HistoryScreen(
     viewModel: HistoryViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenTransaction: (String) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
     val monthSelection by viewModel.monthSelection.collectAsState()
+    var query by rememberSaveable { mutableStateOf("") }
+    val search = query.trim().removePrefix("#")
+    val matches = state.transactions.filter {
+        search.isEmpty() || listOfNotNull(
+            it.transaction.title, it.categoryName, it.walletName, it.targetWalletName, it.tagNames,
+            when (it.transaction.type) {
+                TransactionType.INCOME -> "Pemasukan"
+                TransactionType.TRANSFER -> "Transfer"
+                else -> "Pengeluaran"
+            },
+        ).any { label -> label.contains(search, ignoreCase = true) }
+    }
 
     Column(
         modifier = Modifier
@@ -49,12 +66,24 @@ fun HistoryScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SettingsSubHeader(title = "Riwayat transaksi", onBack = onBack)
+        if (onBack == null) {
+            Text("Transaksi", style = MaterialTheme.typography.titleLarge)
+        } else {
+            SettingsSubHeader(title = "Riwayat transaksi", onBack = onBack)
+        }
 
         MonthSelector(
             year = monthSelection.first,
             month = monthSelection.second,
             onMoveMonth = viewModel::moveMonth,
+        )
+
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text("Cari transaksi, dompet, atau tag") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
         )
 
         when {
@@ -67,7 +96,7 @@ fun HistoryScreen(
                 CircularProgressIndicator(color = FinanceColors.Accent)
             }
 
-            state.transactions.isEmpty() -> Column(
+            matches.isEmpty() -> Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
@@ -82,7 +111,8 @@ fun HistoryScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Belum ada transaksi pada ${formatMonth(state.year, state.month)}.",
+                    text = if (search.isEmpty()) "Belum ada transaksi pada ${formatMonth(state.year, state.month)}."
+                    else "Tidak ada transaksi yang cocok dengan pencarian.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -90,7 +120,7 @@ fun HistoryScreen(
             }
 
             else -> TransactionGroups(
-                recent = state.transactions,
+                recent = matches,
                 onOpenTransaction = onOpenTransaction,
             )
         }

@@ -2,25 +2,37 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
 
+## [0.16.0] - 2026-12-05
+
+### Added
+- Saldo awal, penyesuaian saldo, dompet IDR/USD/SGD/EUR, dan transfer dengan biaya admin. Riwayat lama dimigrasikan ke dompet Riwayat IDR.
+- Split, tag, transaksi berulang, anggaran kategori dengan rollover, target tabungan, serta pelunasan langganan dengan lampiran.
+- Pindai struk dan tiga halaman pertama PDF secara lokal, dengan konfirmasi sebelum menyimpan.
+- Enkripsi database dengan SQLCipher dan Android Keystore, cadangan KFB dipertahankan, plus ekspor CSV, Excel, dan PDF.
+- Kurs referensi USD, SGD, dan EUR otomatis saat online serta harian; riwayat lokal terenkripsi; koreksi manual bertahan sampai pengguna kembali ke kurs otomatis.
+- Switch mode terang/gelap di Pengaturan; tema mengikuti sistem sampai pengguna memilih mode tersimpan.
+
+### Changed
+- Tema terang/gelap memakai palet Kendali saat ini (limau, koral, lavender) sebagai acuan; batas kontrol tetap memakai `LineStrong` (kontras non-teks lolos WCAG) dan skala spacing/radius design system 0.15.0 dipertahankan
+- Font Inter dengan angka tabular untuk nominal uang
+- Penyamaran saldo, empat tab utama, dan form transaksi cepat dengan kalkulator
+
 ## [0.15.0] - 2026-12-05
 
 ### Changed
-- Kontras non-teks diperbaiki: batas field, tombol, dan kartu kini memakai `LineStrong` (4.0:1 di permukaan, 4.4:1 di kanvas, lolos WCAG 3:1) lewat pemetaan `outline` di tema, jadi seluruh layar ikut membaik tanpa pengecualian
-- Skala spacing diseragamkan ke 4/8/12/16/20/24 dp dan radius ke 4/8/12/16/20 dp; nilai menyimpang (10/13/14/15/17/18/22) dinormalisasi di seluruh UI
+- Kontras non-teks diperbaiki: batas field, tombol, dan kartu memakai `LineStrong` (4.0:1 di permukaan, 4.4:1 di kanvas), dipetakan lewat `outline` di tema
+- Skala spacing diseragamkan ke 4/8/12/16/20/24 dp dan radius ke 4/8/12/16/20 dp
 - Target sentuh chip penyedia dan tombol pil dinaikkan ke minimal 44 dp
-- Microcopy: tombol cepat Beranda menjadi "Catat masuk" dan "Catat keluar", subjudul daftar transaksi menjadi "Diurutkan per tanggal", em dash dihapus dari teks dan komentar
-- `docs/DESIGN.md` baru: arah desain, dial ENERGY 2/RHYTHM 2/MOTION 2, token kontras terukur, skala spacing/radius, dan aturan microcopy
-
-### Fixed
-- Tugas `nameReleaseApk` kini bergantung pada `assembleRelease` sehingga APK selalu di salinan setelah build selesai
+- Microcopy: tombol cepat Beranda "Catat masuk"/"Catat keluar", subjudul daftar "Diurutkan per tanggal", em dash dihapus dari teks dan komentar
+- `docs/DESIGN.md` baru: arah desain, dial, token kontras terukur, skala spacing/radius, aturan microcopy
 
 ## [0.14.1] - 2026-12-05
 
 ### Fixed
-- Form dompet menolak penambahan Bank dan E-Wallet: ViewModel selalu mengirim jaringan kartu default sehingga validasi repository menolak tipe non-kartu. Data kartu kini hanya dikirim untuk jenis Kartu
-- Nomor kartu bisa berantakan saat diketik cepat: field nomor dan masa berlaku sekarang memakai `rememberMaskedField` yang memetakan kursor per digit
-- Force close saat menekan Bayar di Langganan: layar pembayaran membungkus form transaksi yang sudah scrollable di dalam scroller lain (nested scroll). Scroll luar dihapus
-- Validasi dompet diekstrak ke fungsi murni dan dikunci oleh `WalletAccountValidationTest` (8 kasus)
+- Form dompet menolak penambahan Bank dan E-Wallet: ViewModel selalu mengirim jaringan kartu default sehingga validasi repository menolak tipe non-kartu
+- Nomor kartu bisa berantakan saat diketik cepat: field nomor dan masa berlaku kini memakai `rememberMaskedField`
+- Force close saat menekan Bayar di Langganan: nested scroll antara layar pembayaran dan form transaksi
+- Validasi dompet diekstrak ke fungsi murni dan dikunci oleh `WalletAccountValidationTest`
 
 ## [0.14.0] - 2026-12-01
 

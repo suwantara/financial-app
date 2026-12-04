@@ -13,6 +13,8 @@ import androidx.room.PrimaryKey
  * lapisan repository, bukan di tabel.
  */
 
+const val HISTORY_WALLET_ID = "wallet-riwayat-idr"
+
 @Entity(tableName = "categories")
 data class CategoryEntity(
     @PrimaryKey val id: String,
@@ -46,6 +48,8 @@ data class SubscriptionEntity(
     @ColumnInfo(name = "next_due_date") val nextDueDate: String,
     @ColumnInfo(name = "note") val note: String?,
     @ColumnInfo(name = "is_active") val isActive: Boolean,
+    @ColumnInfo(name = "payment_url") val paymentUrl: String? = null,
+    @ColumnInfo(name = "currency_code", defaultValue = "IDR") val currencyCode: String = "IDR",
     @ColumnInfo(name = "created_at") val createdAt: String,
     @ColumnInfo(name = "updated_at") val updatedAt: String,
 )
@@ -59,8 +63,22 @@ data class SubscriptionEntity(
             childColumns = ["category_id"],
             onDelete = ForeignKey.RESTRICT,
         ),
+        ForeignKey(
+            entity = WalletAccountEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["wallet_id"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+        ForeignKey(
+            entity = WalletAccountEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["target_wallet_id"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
     ],
     indices = [
+        Index("wallet_id"),
+        Index("target_wallet_id"),
         Index("occurred_at"),
         Index("category_id"),
         Index("type"),
@@ -84,6 +102,14 @@ data class TransactionEntity(
     @ColumnInfo(name = "subscription_due_date") val subscriptionDueDate: String?,
     /** Pinjaman sumber dana (pengeluaran memakai dana hutang / cicilan). */
     @ColumnInfo(name = "loan_id") val loanId: String? = null,
+    @ColumnInfo(name = "wallet_id") val walletId: String? = HISTORY_WALLET_ID,
+    @ColumnInfo(name = "target_wallet_id") val targetWalletId: String? = null,
+    @ColumnInfo(name = "admin_fee", defaultValue = "0") val adminFee: Long = 0,
+    @ColumnInfo(name = "is_reconciliation", defaultValue = "0") val isReconciliation: Boolean = false,
+    @ColumnInfo(name = "wallet_amount") val walletAmount: Long? = null,
+    @ColumnInfo(name = "target_amount") val targetAmount: Long? = null,
+    @ColumnInfo(name = "wallet_admin_fee") val walletAdminFee: Long? = null,
+    @ColumnInfo(name = "exchange_rate") val exchangeRate: String? = null,
     @ColumnInfo(name = "created_at") val createdAt: String,
     @ColumnInfo(name = "updated_at") val updatedAt: String,
 )
@@ -140,6 +166,8 @@ data class WalletAccountEntity(
     @ColumnInfo(name = "card_network") val cardNetwork: String? = null,
     /** MM/YY masa berlaku kartu; hanya untuk type = 'card'. */
     @ColumnInfo(name = "card_expiry") val cardExpiry: String? = null,
+    @ColumnInfo(name = "initial_balance", defaultValue = "0") val initialBalance: Long = 0,
+    @ColumnInfo(name = "currency_code", defaultValue = "IDR") val currencyCode: String = "IDR",
 )
 
 /**

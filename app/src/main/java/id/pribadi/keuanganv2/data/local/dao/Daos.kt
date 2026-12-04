@@ -11,6 +11,8 @@ import androidx.room.Upsert
 import id.pribadi.keuanganv2.data.local.entity.AppSettingEntity
 import id.pribadi.keuanganv2.data.local.entity.AttachmentEntity
 import id.pribadi.keuanganv2.data.local.entity.CategoryEntity
+import id.pribadi.keuanganv2.data.local.entity.CurrencyRate
+import id.pribadi.keuanganv2.data.local.entity.CurrencyRateHistory
 import id.pribadi.keuanganv2.data.local.entity.LoanEntity
 import id.pribadi.keuanganv2.data.local.entity.SubscriptionEntity
 import id.pribadi.keuanganv2.data.local.entity.TransactionEntity
@@ -75,9 +77,15 @@ interface TransactionDao {
     /** Transaksi satu bulan, terbaru dulu, dengan nama kategorinya. */
     @Query(
         """
-        SELECT t.*, c.name AS category_name
+        SELECT t.*, c.name AS category_name, w.name AS wallet_name, w.currency_code AS wallet_currency, dest.name AS target_wallet_name,
+            EXISTS(SELECT 1 FROM attachments a WHERE a.transaction_id = t.id) AS has_attachment,
+            (SELECT GROUP_CONCAT(tags.name, ' · ') FROM tags JOIN transaction_tags tt ON tags.id = tt.tag_id
+             WHERE tt.transaction_id = t.id) AS tag_names,
+            EXISTS(SELECT 1 FROM transaction_splits s WHERE s.transaction_id = t.id) AS is_split
         FROM transactions t
         LEFT JOIN categories c ON c.id = t.category_id
+        LEFT JOIN wallet_accounts w ON w.id = t.wallet_id
+        LEFT JOIN wallet_accounts dest ON dest.id = t.target_wallet_id
         WHERE t.occurred_at >= :from AND t.occurred_at < :to
         ORDER BY t.occurred_at DESC, t.created_at DESC
         """,
@@ -89,9 +97,9 @@ interface TransactionDao {
         """
         SELECT
           CAST(COALESCE(SUM(CASE WHEN type = 'income' THEN amount_rupiah ELSE 0 END), 0) AS INTEGER) AS income_rupiah,
-          CAST(COALESCE(SUM(CASE WHEN type = 'expense' THEN amount_rupiah ELSE 0 END), 0) AS INTEGER) AS expense_rupiah
+          CAST(COALESCE(SUM(CASE WHEN type = 'expense' THEN amount_rupiah ELSE admin_fee END), 0) AS INTEGER) AS expense_rupiah
         FROM transactions
-        WHERE occurred_at >= :from AND occurred_at < :to
+        WHERE is_reconciliation = 0 AND occurred_at >= :from AND occurred_at < :to
         """,
     )
     fun observeMonthlyTotals(from: String, to: String): Flow<MonthlyTotals>
@@ -101,9 +109,9 @@ interface TransactionDao {
         """
         SELECT
           CAST(COALESCE(SUM(CASE WHEN type = 'income' THEN amount_rupiah ELSE 0 END), 0) AS INTEGER) AS income_rupiah,
-          CAST(COALESCE(SUM(CASE WHEN type = 'expense' THEN amount_rupiah ELSE 0 END), 0) AS INTEGER) AS expense_rupiah
+          CAST(COALESCE(SUM(CASE WHEN type = 'expense' THEN amount_rupiah ELSE admin_fee END), 0) AS INTEGER) AS expense_rupiah
         FROM transactions
-        WHERE occurred_at >= :from AND occurred_at < :to
+        WHERE is_reconciliation = 0 AND occurred_at >= :from AND occurred_at < :to
         """,
     )
     suspend fun getMonthlyTotals(from: String, to: String): MonthlyTotals
@@ -111,9 +119,9 @@ interface TransactionDao {
     @Query(
         """
         SELECT occurred_at,
-          CAST(COALESCE(SUM(amount_rupiah), 0) AS INTEGER) AS total_rupiah
+          CAST(COALESCE(SUM(CASE WHEN type = 'transfer' THEN admin_fee ELSE amount_rupiah END), 0) AS INTEGER) AS total_rupiah
         FROM transactions
-        WHERE type = 'expense' AND occurred_at >= :from AND occurred_at < :to
+        WHERE is_reconciliation = 0 AND (type = 'expense' OR admin_fee > 0) AND occurred_at >= :from AND occurred_at < :to
         GROUP BY occurred_at
         """,
     )
@@ -121,11 +129,16 @@ interface TransactionDao {
 
     @Query(
         """
-        SELECT category_id,
-          CAST(COALESCE(SUM(amount_rupiah), 0) AS INTEGER) AS total_rupiah
-        FROM transactions
-        WHERE type = 'expense' AND occurred_at >= :from AND occurred_at < :to
-        GROUP BY category_id
+        SELECT category_id, SUM(amount) AS total_rupiah FROM (
+            SELECT t.category_id, CASE WHEN t.type = 'transfer' THEN t.admin_fee ELSE t.amount_rupiah END AS amount
+            FROM transactions t
+            WHERE t.is_reconciliation = 0 AND (t.type = 'expense' OR t.admin_fee > 0) AND t.occurred_at >= :from AND t.occurred_at < :to
+                AND NOT EXISTS(SELECT 1 FROM transaction_splits s WHERE s.transaction_id = t.id)
+            UNION ALL
+            SELECT s.category_id, s.amount FROM transaction_splits s
+            JOIN transactions t ON t.id = s.transaction_id
+            WHERE t.occurred_at >= :from AND t.occurred_at < :to
+        ) GROUP BY category_id
         """,
     )
     fun observeCategoryExpenseTotals(from: String, to: String): Flow<List<CategoryExpenseTotal>>
@@ -165,6 +178,12 @@ interface TransactionDao {
 data class TransactionWithCategory(
     @Embedded val transaction: TransactionEntity,
     @ColumnInfo(name = "category_name") val categoryName: String?,
+    @ColumnInfo(name = "wallet_name") val walletName: String? = null,
+    @ColumnInfo(name = "wallet_currency") val walletCurrency: String? = null,
+    @ColumnInfo(name = "target_wallet_name") val targetWalletName: String? = null,
+    @ColumnInfo(name = "has_attachment") val hasAttachment: Boolean = false,
+    @ColumnInfo(name = "tag_names") val tagNames: String? = null,
+    @ColumnInfo(name = "is_split") val isSplit: Boolean = false,
 )
 
 @Dao
@@ -180,6 +199,9 @@ interface LoanDao {
 
     @Update
     suspend fun update(loan: LoanEntity)
+
+    @Query("DELETE FROM loans")
+    suspend fun deleteAll()
 
     @Query("DELETE FROM loans WHERE id = :id")
     suspend fun delete(id: String)
@@ -261,10 +283,86 @@ interface AppSettingDao {
     suspend fun delete(key: String)
 }
 
+data class WalletBalance(
+    val id: String,
+    val name: String,
+    val balance: Long,
+    val currency: String = "IDR",
+    val exchange_rate: String? = null,
+)
+
 @Dao
 interface WalletAccountDao {
+    @Query(
+        """
+        SELECT w.id, w.name, w.currency_code AS currency, rate.rate AS exchange_rate, w.initial_balance + COALESCE(
+            SUM(CASE
+                WHEN t.target_wallet_id = w.id THEN COALESCE(t.target_amount, t.amount_rupiah)
+                WHEN t.type = 'income' THEN COALESCE(t.wallet_amount, t.amount_rupiah)
+                WHEN t.type = 'expense' THEN -COALESCE(t.wallet_amount, t.amount_rupiah)
+                WHEN t.type = 'transfer' THEN -COALESCE(t.wallet_amount, t.amount_rupiah) - COALESCE(t.wallet_admin_fee, t.admin_fee)
+                ELSE 0
+            END), 0
+        ) AS balance
+        FROM wallet_accounts w LEFT JOIN transactions t
+            ON (t.wallet_id = w.id OR t.target_wallet_id = w.id) AND t.occurred_at < :before
+        LEFT JOIN currency_rates rate ON rate.currency = w.currency_code
+        GROUP BY w.id ORDER BY w.created_at, w.name COLLATE NOCASE
+        """,
+    )
+    fun observeBalances(before: String): Flow<List<WalletBalance>>
+
+    @Query(
+        """
+        SELECT w.initial_balance + COALESCE(SUM(CASE
+            WHEN t.target_wallet_id = w.id THEN COALESCE(t.target_amount, t.amount_rupiah)
+            WHEN t.type = 'income' THEN COALESCE(t.wallet_amount, t.amount_rupiah)
+            WHEN t.type = 'expense' THEN -COALESCE(t.wallet_amount, t.amount_rupiah)
+            WHEN t.type = 'transfer' THEN -COALESCE(t.wallet_amount, t.amount_rupiah) - COALESCE(t.wallet_admin_fee, t.admin_fee)
+            ELSE 0
+        END), 0)
+        FROM wallet_accounts w LEFT JOIN transactions t
+            ON (t.wallet_id = w.id OR t.target_wallet_id = w.id) AND t.occurred_at <= :day
+        WHERE w.id = :id GROUP BY w.id
+        """,
+    )
+    suspend fun balanceOnDate(id: String, day: String): Long?
+
+    @Query("SELECT wallet_id FROM transactions WHERE wallet_id IS NOT NULL GROUP BY wallet_id ORDER BY COUNT(*) DESC, MAX(occurred_at) DESC, wallet_id LIMIT 1")
+    suspend fun mostUsedWallet(): String?
+
     @Query("SELECT * FROM wallet_accounts ORDER BY created_at ASC, name COLLATE NOCASE")
     fun observeAll(): Flow<List<WalletAccountEntity>>
+
+    @Query("SELECT rate FROM currency_rates WHERE currency = :currency")
+    suspend fun getRate(currency: String): String?
+
+    @Query("SELECT * FROM currency_rates")
+    fun observeRates(): Flow<List<CurrencyRate>>
+
+    @Query("SELECT * FROM currency_rates WHERE currency = :currency")
+    suspend fun getRateRecord(currency: String): CurrencyRate?
+
+    @Upsert
+    suspend fun saveRate(value: CurrencyRate)
+
+    @Upsert
+    suspend fun saveRateHistory(value: CurrencyRateHistory)
+
+    @Query("SELECT * FROM currency_rate_history ORDER BY rate_date DESC, fetched_at DESC LIMIT 120")
+    fun observeRateHistory(): Flow<List<CurrencyRateHistory>>
+
+    @Query("SELECT DISTINCT currency FROM currency_rate_history WHERE source = 'auto'")
+    fun observeAutomaticRateCurrencies(): Flow<List<String>>
+
+    @Query("SELECT * FROM currency_rate_history WHERE currency = :currency AND source = 'auto' ORDER BY rate_date DESC, fetched_at DESC LIMIT 1")
+    suspend fun latestAutomaticRate(currency: String): CurrencyRateHistory?
+
+    @Query("SELECT fetched_at FROM currency_rate_history WHERE source = 'auto' ORDER BY fetched_at DESC LIMIT 1")
+    suspend fun latestAutomaticFetch(): String?
+
+    @Query("SELECT * FROM wallet_accounts")
+    suspend fun getAll(): List<WalletAccountEntity>
 
     @Query("SELECT * FROM wallet_accounts WHERE id = :id")
     suspend fun getById(id: String): WalletAccountEntity?

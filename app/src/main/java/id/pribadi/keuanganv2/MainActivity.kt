@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -37,10 +38,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.core.view.WindowCompat
 import kotlinx.coroutines.launch
 import id.pribadi.keuanganv2.ui.navigation.FinanceApp
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
@@ -54,11 +58,13 @@ class MainActivity : FragmentActivity() {
 
     private var isLocked by mutableStateOf(true)
     private var lockEnabled by mutableStateOf(false)
-    private var lockError by mutableStateOf<String?>(null)
+    private var darkThemeOverride by mutableStateOf<Boolean?>(null)
 
     private val prefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
 
     /** Deep link tertunda dari widget/intent, dikonsumsi oleh FinanceApp. */
+    private var sharedInvoice by mutableStateOf<Pair<Uri, Boolean>?>(null)
+
     private val pendingDeepLink = androidx.compose.runtime.mutableStateOf<String?>(null)
 
     /** Rilis GitHub yang lebih baru; tampil sebagai dialog update. */
@@ -67,8 +73,9 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        pendingDeepLink.value = intent?.dataString
+        receiveIntent(intent)
         lockEnabled = prefs.getBoolean("app_lock_enabled", false)
+        darkThemeOverride = if (prefs.contains("dark_theme")) prefs.getBoolean("dark_theme", false) else null
         lifecycleScope.launch { id.pribadi.keuanganv2.widget.BalanceWidget().updateAll(this@MainActivity) }
         lifecycleScope.launch {
             id.pribadi.keuanganv2.update.AppUpdateChecker.checkScheduled(this@MainActivity)?.let {
@@ -76,27 +83,37 @@ class MainActivity : FragmentActivity() {
             }
         }
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP && lockEnabled) {
-                isLocked = true
-                lockError = null
+            if (event == Lifecycle.Event.ON_STOP) {
+                lockEnabled = prefs.getBoolean("app_lock_enabled", false)
+                if (lockEnabled) isLocked = true
             }
         })
         setContent {
-            KeuanganV2Theme {
+            val darkTheme = darkThemeOverride ?: isSystemInDarkTheme()
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !darkTheme
+                    isAppearanceLightNavigationBars = !darkTheme
+                }
+            }
+            KeuanganV2Theme(darkTheme = darkTheme) {
                 Box(modifier = Modifier.fillMaxSize().imePadding()) {
                     if (lockEnabled && isLocked) {
-                        LockGate(
-                            onUnlocked = { isLocked = false },
-                            onDisableLock = {
-                                prefs.edit().putBoolean("app_lock_enabled", false).apply()
-                                lockEnabled = false
-                                isLocked = false
-                            },
-                        )
+                        LockGate(onUnlocked = { isLocked = false })
                     } else {
                         FinanceApp(
+                            isDarkTheme = darkTheme,
+                            onThemeChange = { enabled ->
+                                prefs.edit().putBoolean("dark_theme", enabled).apply()
+                                darkThemeOverride = enabled
+                            },
                             deepLink = pendingDeepLink.value,
                             onDeepLinkConsumed = { pendingDeepLink.value = null },
+                            sharedInvoice = sharedInvoice,
+                            onSharedInvoiceConsumed = {
+                                sharedInvoice = null
+                                if (intent.action == Intent.ACTION_SEND) setIntent(Intent())
+                            },
                         )
                     }
                     updateAvailable.value?.let { update ->
@@ -155,49 +172,25 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        pendingDeepLink.value = intent.dataString
+        receiveIntent(intent)
     }
 
-    private fun authenticate() {
-        val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK or
-            BiometricManager.Authenticators.DEVICE_CREDENTIAL
-        if (BiometricManager.from(this).canAuthenticate(authenticators) !=
-            BiometricManager.BIOMETRIC_SUCCESS
-        ) {
-            lockError = "Perangkat tidak memiliki kunci layar atau biometrik. Nonaktifkan kunci untuk masuk."
-            return
+    private fun receiveIntent(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_SEND) {
+            val type = intent.type ?: return
+            if (type != "application/pdf" && !type.startsWith("image/")) return
+            val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: return
+            if (uri.scheme == "content" && uri.authority != "${packageName}.files") {
+                sharedInvoice = uri to (type == "application/pdf")
+            }
+        } else {
+            pendingDeepLink.value = intent?.dataString
         }
-        val prompt = BiometricPrompt(
-            this,
-            ContextCompat.getMainExecutor(this),
-            object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    isLocked = false
-                }
-
-                override fun onAuthenticationError(code: Int, message: CharSequence) {
-                    if (code != BiometricPrompt.ERROR_USER_CANCELED &&
-                        code != BiometricPrompt.ERROR_NEGATIVE_BUTTON
-                    ) {
-                        lockError = message.toString()
-                    }
-                }
-            },
-        )
-        val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Buka Keuangan V2")
-            .setSubtitle("Gunakan sidik jari atau kunci layar perangkat")
-            .setAllowedAuthenticators(authenticators)
-            .build()
-        prompt.authenticate(info)
     }
 }
 
 @Composable
-private fun LockGate(
-    onUnlocked: () -> Unit,
-    onDisableLock: () -> Unit,
-) {
+private fun LockGate(onUnlocked: () -> Unit) {
     val activity = androidx.compose.ui.platform.LocalContext.current as FragmentActivity
     var error by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
 
@@ -207,7 +200,7 @@ private fun LockGate(
         if (BiometricManager.from(activity).canAuthenticate(authenticators) !=
             BiometricManager.BIOMETRIC_SUCCESS
         ) {
-            error = "Perangkat tidak memiliki kunci layar atau biometrik. Nonaktifkan kunci untuk masuk."
+            error = "Siapkan kunci layar atau biometrik melalui pengaturan Android."
             return
         }
         val prompt = BiometricPrompt(
@@ -272,9 +265,6 @@ private fun LockGate(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-        }
-        TextButton(onClick = onDisableLock) {
-            Text("Nonaktifkan kunci (tanpa perlindungan)", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

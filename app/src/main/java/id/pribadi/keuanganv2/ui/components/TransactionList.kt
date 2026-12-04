@@ -1,6 +1,10 @@
 package id.pribadi.keuanganv2.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,9 +27,9 @@ import androidx.compose.ui.unit.sp
 import id.pribadi.keuanganv2.data.TransactionType
 import id.pribadi.keuanganv2.data.local.dao.TransactionWithCategory
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
+import id.pribadi.keuanganv2.domain.formatMoney
 import id.pribadi.keuanganv2.util.formatDayGroupLabel
 import id.pribadi.keuanganv2.util.formatRupiah
-import id.pribadi.keuanganv2.util.formatRupiahCompact
 
 data class DayGroup(
     val date: String,
@@ -39,22 +43,22 @@ data class DayGroup(
 fun groupByDay(transactions: List<TransactionWithCategory>): List<DayGroup> {
     val groups = mutableListOf<DayGroup>()
     for (item in transactions) {
+        val transaction = item.transaction
+        val income = if (!transaction.isReconciliation && transaction.type == TransactionType.INCOME) transaction.amountRupiah else 0L
+        val expense = if (!transaction.isReconciliation && transaction.type == TransactionType.EXPENSE) transaction.amountRupiah else transaction.adminFee
         val last = groups.lastOrNull()
         if (last != null && last.date == item.transaction.occurredAt) {
             last.items.add(item)
-            if (item.transaction.type == TransactionType.INCOME) {
-                last.incomeRupiah += item.transaction.amountRupiah
-            } else {
-                last.expenseRupiah += item.transaction.amountRupiah
-            }
+            last.incomeRupiah += income
+            last.expenseRupiah += expense
             continue
         }
         groups.add(
             DayGroup(
                 date = item.transaction.occurredAt,
                 label = formatDayGroupLabel(item.transaction.occurredAt),
-                incomeRupiah = if (item.transaction.type == TransactionType.INCOME) item.transaction.amountRupiah else 0,
-                expenseRupiah = if (item.transaction.type == TransactionType.EXPENSE) item.transaction.amountRupiah else 0,
+                incomeRupiah = income,
+                expenseRupiah = expense,
                 items = mutableListOf(item),
             ),
         )
@@ -67,6 +71,7 @@ fun groupByDay(transactions: List<TransactionWithCategory>): List<DayGroup> {
 fun TransactionGroups(
     recent: List<TransactionWithCategory>,
     onOpenTransaction: (String) -> Unit,
+    hideAmounts: Boolean = false,
 ) {
     val groups = remember(recent) { groupByDay(recent) }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -85,17 +90,17 @@ fun TransactionGroups(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (group.incomeRupiah > 0) {
+                        if (!hideAmounts && group.incomeRupiah > 0) {
                             Text(
-                                text = "+${formatRupiahCompact(group.incomeRupiah)}",
+                                text = "+${formatRupiah(group.incomeRupiah)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = FinanceColors.Accent,
+                                color = FinanceColors.Income,
                             )
                         }
-                        if (group.expenseRupiah > 0) {
+                        if (!hideAmounts && group.expenseRupiah > 0) {
                             Text(
-                                text = "−${formatRupiahCompact(group.expenseRupiah)}",
+                                text = "−${formatRupiah(group.expenseRupiah)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = FinanceColors.Negative,
@@ -113,6 +118,7 @@ fun TransactionGroups(
                         TransactionRow(
                             item = item,
                             onClick = { onOpenTransaction(item.transaction.id) },
+                            hideAmounts = hideAmounts,
                         )
                         if (index < group.items.lastIndex) {
                             Box(
@@ -130,11 +136,15 @@ fun TransactionGroups(
 }
 
 @Composable
-private fun TransactionRow(
+internal fun TransactionRow(
     item: TransactionWithCategory,
+    hideAmounts: Boolean,
     onClick: () -> Unit,
 ) {
     val income = item.transaction.type == TransactionType.INCOME
+    val transfer = item.transaction.type == TransactionType.TRANSFER
+    val adjustment = item.transaction.isReconciliation
+    val prefix = if (transfer) "↔ " else if (income) "+" else "−"
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -146,12 +156,22 @@ private fun TransactionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        CategoryIcon(
-            categoryId = item.transaction.categoryId,
-            categoryName = item.categoryName ?: "Kategori",
-            type = item.transaction.type,
-            size = 44.dp,
-        )
+        Box {
+            CategoryIcon(
+                categoryId = item.transaction.categoryId,
+                categoryName = item.categoryName ?: "Kategori",
+                type = item.transaction.type,
+                size = 44.dp,
+            )
+            if (item.hasAttachment) {
+                Icon(
+                    Icons.Filled.AttachFile,
+                    contentDescription = "Memiliki lampiran",
+                    modifier = Modifier.align(Alignment.BottomEnd).size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -165,17 +185,31 @@ private fun TransactionRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "${item.categoryName ?: "Kategori"} · ${formatRupiahCompact(item.transaction.amountRupiah)}",
+                text = if (transfer) listOfNotNull(item.walletName, item.targetWalletName).joinToString(" → ")
+                else listOfNotNull(
+                    if (item.isSplit) "Beberapa kategori" else item.categoryName, item.walletName,
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
+            val fee = item.transaction.walletAdminFee ?: item.transaction.adminFee
+            if (transfer && fee > 0L && !hideAmounts) {
+                Text(
+                    "Biaya admin ${formatMoney(fee, item.walletCurrency ?: "IDR")}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = FinanceColors.Negative,
+                )
+            }
+            item.tagNames?.let {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            }
         }
         Text(
-            text = (if (income) "+" else "−") + formatRupiah(item.transaction.amountRupiah),
+            text = if (hideAmounts) "••••••" else prefix + formatMoney(item.transaction.walletAmount ?: item.transaction.amountRupiah, item.walletCurrency ?: "IDR"),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.ExtraBold,
-            color = if (income) FinanceColors.Accent else FinanceColors.Negative,
+            color = if (transfer || adjustment) FinanceColors.Lavender else if (income) FinanceColors.Income else FinanceColors.Negative,
         )
     }
 }

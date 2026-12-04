@@ -24,6 +24,15 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Checkbox
+import androidx.compose.runtime.saveable.rememberSaveable
+import id.pribadi.keuanganv2.reminder.recurringFrequencies
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,8 +59,36 @@ fun TransactionFormScreen(
     transactionId: String?,
     onSaved: () -> Unit,
     viewModel: TransactionFormViewModel,
+    quickEntry: Boolean = false,
 ) {
     val type by viewModel.type.collectAsState()
+    val payment by viewModel.subscriptionPayment.collectAsState()
+    val scanning by viewModel.scanning.collectAsState()
+    val review by viewModel.review.collectAsState()
+    val amountRevision by viewModel.amountRevision.collectAsState()
+    var camera by remember { mutableStateOf(false) }
+    val pickForScan = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri -> uri?.let { viewModel.scanInvoice(it, pdf = false) } }
+    val pickPdfForScan = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let { viewModel.scanInvoice(it, pdf = true) } }
+
+    if (camera) {
+        ReceiptCamera(onClose = { camera = false }, onCapture = { uri, file ->
+            camera = false
+            viewModel.scanInvoice(uri, pdf = false, capture = file)
+        })
+    }
+    review?.let { InvoiceReview(it, viewModel::dismissInvoice, viewModel::applyInvoice) }
+    val wallets by viewModel.wallets.collectAsState()
+    val walletId by viewModel.walletId.collectAsState()
+    val currency by viewModel.currency.collectAsState()
+    val received by viewModel.received.collectAsState()
+    var showWallets by remember { mutableStateOf(false) }
+    var showDestinations by remember { mutableStateOf(false) }
+    val targetWalletId by viewModel.targetWalletId.collectAsState()
+    val adminFee by viewModel.adminFee.collectAsState()
     val amount by viewModel.amount.collectAsState()
     val title by viewModel.title.collectAsState()
     val categoryId by viewModel.categoryId.collectAsState()
@@ -63,7 +100,14 @@ fun TransactionFormScreen(
     val categories by viewModel.categories.collectAsState()
     val existingPhotos by viewModel.existing.collectAsState()
     val stagedUris by viewModel.stagedUris.collectAsState()
+    val stagedPdfs by viewModel.stagedPdfs.collectAsState()
     val removedPhotoIds by viewModel.removedIds.collectAsState()
+    val tags by viewModel.tags.collectAsState()
+    val splits by viewModel.splits.collectAsState()
+    val frequency by viewModel.frequency.collectAsState()
+    val makeSubscription by viewModel.makeSubscription.collectAsState()
+    var advanced by rememberSaveable { mutableStateOf(false) }
+    var showSplit by rememberSaveable { mutableStateOf(false) }
     val isEditing = editing != null
 
     val pickPhotos = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -72,18 +116,23 @@ fun TransactionFormScreen(
         if (uris.isNotEmpty()) viewModel.addStagedPhotos(uris.map { it.toString() })
     }
 
+    val pickPdf = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let { viewModel.addStagedPdf(it.toString()) } }
+
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = if (isEditing) "Detail transaksi" else when (type) {
                     TransactionType.INCOME -> "Catat pemasukan"
                     TransactionType.EXPENSE -> "Catat pengeluaran"
+                    TransactionType.TRANSFER -> "Catat transfer"
                     else -> "Catat dengan cepat"
                 },
                 style = MaterialTheme.typography.headlineMedium,
@@ -102,6 +151,27 @@ fun TransactionFormScreen(
             )
         }
 
+        if (!isEditing) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { camera = true }, enabled = !scanning && !isBusy) { Text("Pindai struk") }
+                TextButton(
+                    onClick = {
+                        pickForScan.launch(androidx.activity.result.PickVisualMediaRequest(
+                            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                        ))
+                    },
+                    enabled = !scanning && !isBusy,
+                ) { Text("Pilih galeri") }
+                TextButton(onClick = { pickPdfForScan.launch(arrayOf("application/pdf")) }, enabled = !scanning && !isBusy) {
+                    Text("Pindai PDF")
+                }
+            }
+            if (scanning) Text("Memindai dokumen…", style = MaterialTheme.typography.labelMedium)
+            if (payment != null) {
+                Text("Simpan untuk mencatat pelunasan dan memajukan jadwal tagihan.", style = MaterialTheme.typography.labelMedium)
+            }
+        }
+
         if (!viewModel.isTypeLocked) {
             Row(
                 modifier = Modifier
@@ -116,6 +186,9 @@ fun TransactionFormScreen(
                 TypeButton("Pemasukan", TransactionType.INCOME, type == TransactionType.INCOME, Modifier.weight(1f)) {
                     viewModel.setType(TransactionType.INCOME)
                 }
+                TypeButton("Transfer", TransactionType.TRANSFER, type == TransactionType.TRANSFER, Modifier.weight(1f)) {
+                    viewModel.setType(TransactionType.TRANSFER)
+                }
             }
         }
 
@@ -126,42 +199,117 @@ fun TransactionFormScreen(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            val (amountField, onAmountFieldChange) = rememberMaskedField(
-                value = amount,
-                onValueChange = viewModel::onAmountChange,
-                mask = { formatAmountInput(it) },
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Rp",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = FinanceColors.Accent,
+            if (currency != "IDR") {
+                OutlinedTextField(
+                    value = amount, onValueChange = viewModel::onAmountChange, label = { Text(currency) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
-                androidx.compose.foundation.text.BasicTextField(
-                    value = amountField,
-                    onValueChange = onAmountFieldChange,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.headlineSmall.copy(
+            } else if (quickEntry) {
+                androidx.compose.runtime.key(amountRevision) {
+                    AmountKeypad(amount, enabled = !isBusy, onAmountChange = viewModel::onAmountChange)
+                }
+            } else {
+                val (amountField, onAmountFieldChange) = rememberMaskedField(
+                    value = amount,
+                    onValueChange = viewModel::onAmountChange,
+                    mask = { formatAmountInput(it) },
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Rp",
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    modifier = Modifier.weight(1f),
+                        color = FinanceColors.Accent,
+                    )
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = amountField,
+                        onValueChange = onAmountFieldChange,
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Text(
+                    text = "Gunakan angka bulat, misalnya 25.000.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(
-                text = "Gunakan angka bulat, misalnya 25.000.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+
+        androidx.compose.foundation.layout.Box {
+            OutlinedButton(
+                onClick = { showWallets = true },
+                enabled = wallets.isNotEmpty() && !isBusy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(wallets.find { it.id == walletId }?.let { "Dompet · ${it.name}" } ?: "Pilih dompet")
+            }
+            DropdownMenu(expanded = showWallets, onDismissRequest = { showWallets = false }) {
+                wallets.forEach { wallet ->
+                    DropdownMenuItem(
+                        text = { Text("${wallet.name} · ${wallet.currencyCode}") },
+                        onClick = {
+                            viewModel.selectWallet(wallet)
+                            showWallets = false
+                        },
+                    )
+                }
+            }
+        }
+
+        if (type == TransactionType.TRANSFER) {
+            androidx.compose.foundation.layout.Box {
+                OutlinedButton(
+                    onClick = { showDestinations = true },
+                    enabled = !isBusy && wallets.size > 1,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(wallets.find { it.id == targetWalletId && it.id != walletId }?.let { "Tujuan · ${it.name}" }
+                        ?: "Pilih dompet tujuan")
+                }
+                DropdownMenu(expanded = showDestinations, onDismissRequest = { showDestinations = false }) {
+                    wallets.filterNot { it.id == walletId }.forEach { wallet ->
+                        DropdownMenuItem(
+                            text = { Text("${wallet.name} · ${wallet.currencyCode}") },
+                            onClick = {
+                                viewModel.selectTargetWallet(wallet.id)
+                                showDestinations = false
+                            },
+                        )
+                    }
+                }
+            }
+            val targetCurrency = wallets.find { it.id == targetWalletId }?.currencyCode
+            if (targetCurrency != null && targetCurrency != currency) {
+                OutlinedTextField(
+                    value = received,
+                    onValueChange = viewModel::onReceivedChange,
+                    label = { Text("Nominal diterima ($targetCurrency)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            OutlinedTextField(
+                value = adminFee,
+                onValueChange = viewModel::onAdminFeeChange,
+                label = { Text("Biaya admin ($currency, opsional)") },
+                keyboardOptions = KeyboardOptions(keyboardType = if (currency == "IDR") KeyboardType.Number else KeyboardType.Decimal),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
 
@@ -343,14 +491,67 @@ fun TransactionFormScreen(
                     Text("Pilih foto", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
             }
-            id.pribadi.keuanganv2.ui.transaction.AttachmentStrip(
+            TextButton(onClick = { pickPdf.launch(arrayOf("application/pdf")) }, enabled = !isBusy) {
+                Text("Import PDF")
+            }
+            AttachmentStrip(
                 existing = existingPhotos,
                 removedIds = removedPhotoIds,
                 stagedUris = stagedUris,
+                stagedPdfs = stagedPdfs,
                 pathFor = viewModel::photoPathFor,
                 onRemoveExisting = viewModel::removeExistingPhoto,
                 onRemoveStaged = viewModel::removeStagedPhoto,
             )
+        }
+
+        TextButton(onClick = { advanced = !advanced }) {
+            Text(if (advanced) "Tutup opsi lanjutan" else "Opsi lanjutan")
+        }
+        if (advanced) {
+            OutlinedTextField(
+                value = tags,
+                onValueChange = viewModel::changeTags,
+                label = { Text("Tag (#Liburan, #Pajak)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (type == TransactionType.EXPENSE && currency == "IDR") {
+                TextButton(onClick = { showSplit = !showSplit }) {
+                    Text(if (showSplit) "Tutup pembagian kategori" else "Bagi transaksi ke beberapa kategori")
+                }
+                if (showSplit) {
+                    categories.forEach { category ->
+                        OutlinedTextField(
+                            value = splits[category.id].orEmpty(),
+                            onValueChange = { viewModel.changeSplit(category.id, it) },
+                            label = { Text(category.name) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    TextButton(onClick = viewModel::clearSplits) { Text("Kosongkan pembagian") }
+                }
+            }
+            if (!isEditing && payment == null && type != TransactionType.TRANSFER) {
+                Text("Jadwal transaksi berulang", style = MaterialTheme.typography.titleSmall)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    recurringFrequencies.forEach { (value, label) ->
+                        FilterChip(
+                            selected = frequency == value,
+                            onClick = { viewModel.changeFrequency(value.takeUnless { it == frequency }) },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+                if (type == TransactionType.EXPENSE) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Checkbox(checked = makeSubscription, onCheckedChange = viewModel::changeMakeSubscription)
+                        Text("Jadikan langganan bulanan")
+                    }
+                }
+            }
         }
 
         error?.let { message ->
@@ -372,7 +573,7 @@ fun TransactionFormScreen(
             }
             Button(
                 onClick = viewModel::save,
-                enabled = !isBusy,
+                enabled = !isBusy && !scanning && walletId != null && (transactionId == null || isEditing),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = FinanceColors.Accent,
@@ -386,7 +587,7 @@ fun TransactionFormScreen(
                         modifier = Modifier.height(20.dp),
                     )
                 } else {
-                    Text("Simpan transaksi", fontWeight = FontWeight.Bold)
+                    Text(if (payment != null && !isEditing) "Catat pelunasan" else "Simpan transaksi", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -455,7 +656,7 @@ private fun SourceChip(
                 if (selected) FinanceColors.Accent else MaterialTheme.colorScheme.outline,
                 RoundedCornerShape(12.dp),
             )
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
     )
 }
 
@@ -474,7 +675,7 @@ private fun TypeButton(
                 if (selected) MaterialTheme.colorScheme.surface else androidx.compose.ui.graphics.Color.Transparent,
                 RoundedCornerShape(12.dp),
             )
-            .padding(vertical = 16.dp),
+            .padding(vertical = 12.dp),
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
     ) {
         Text(

@@ -35,7 +35,7 @@ import id.pribadi.keuanganv2.ui.theme.FinanceColors
 /**
  * Ikon per kategori bawaan; kategori buatan memakai huruf awal. Warna tile
  * mengikuti jenis (limau = pemasukan, koral = pengeluaran), persis seperti
- * aturan di docs/DESIGN.md.
+ * aturan di DESIGN.md.
  */
 private val categoryIcons: Map<String, ImageVector> = mapOf(
     "income-salary" to Icons.Outlined.Payments,
@@ -62,8 +62,8 @@ fun CategoryIcon(
     size: Dp = 44.dp,
 ) {
     val income = type == "income"
-    val background = if (income) FinanceColors.AccentSoft else FinanceColors.NegativeSoft
-    val foreground = if (income) FinanceColors.Accent else FinanceColors.Negative
+    val background = if (income) FinanceColors.IncomeContainer else FinanceColors.NegativeSoft
+    val foreground = if (income) FinanceColors.Income else FinanceColors.Negative
     val icon = categoryIcons[categoryId]
 
     Box(

@@ -15,6 +15,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
 }
 
 android {
@@ -25,10 +26,10 @@ android {
 
     defaultConfig {
         applicationId = "id.pribadi.keuanganv2"
-        minSdk = 29
-        targetSdk = 37
-        versionCode = 19
-        versionName = "0.15.0"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 20
+        versionName = "0.16.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -76,6 +77,7 @@ android {
     buildFeatures {
         compose = true
     }
+    sourceSets.getByName("androidTest").assets.srcDir("schemas")
 }
 
 // Skema Room diekspor untuk jejak migrasi di masa depan.
@@ -101,6 +103,13 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
+    implementation(libs.sqlcipher)
+    implementation(libs.vico.compose)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.mlkit.text)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.view)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

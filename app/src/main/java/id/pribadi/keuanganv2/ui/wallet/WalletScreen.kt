@@ -37,6 +37,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,6 +60,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.pribadi.keuanganv2.data.WalletAccountType
+import id.pribadi.keuanganv2.data.local.entity.HISTORY_WALLET_ID
+import id.pribadi.keuanganv2.domain.formatMoney
+import id.pribadi.keuanganv2.domain.parseMinorUnits
 import id.pribadi.keuanganv2.data.local.entity.WalletAccountEntity
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.util.formatAccountNumberDisplay
@@ -74,8 +80,11 @@ fun WalletScreen(
     viewModel: WalletViewModel,
 ) {
     val state by viewModel.uiState.collectAsState()
+    val deleteError by viewModel.deleteError.collectAsState()
     var numbersVisible by rememberSaveable { mutableStateOf(false) }
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var adjusting by rememberSaveable { mutableStateOf<String?>(null) }
+    var actualBalance by rememberSaveable { mutableStateOf("") }
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     var copiedKey by remember { mutableStateOf<CopiedKey?>(null) }
 
@@ -196,17 +205,19 @@ fun WalletScreen(
                         )
                     }
                     Text(
-                        text = "${state.accounts.size} kartu",
+                        text = "${state.accounts.size} dompet",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
+                deleteError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Column(modifier = Modifier.fillMaxWidth()) {
                     state.accounts.forEachIndexed { index, account ->
                         val previousCollapsed = index > 0 && expandedId != state.accounts[index - 1].id
                         WalletCard(
                             account = account,
+                            balance = state.balances[account.id] ?: 0,
                             numbersVisible = numbersVisible,
                             expanded = expandedId == account.id,
                             copied = copiedKey,
@@ -218,6 +229,10 @@ fun WalletScreen(
                                 copiedKey = CopiedKey(account.id, field)
                             },
                             onEdit = { onEdit(account.id) },
+                            onAdjust = {
+                                actualBalance = state.balances[account.id]?.toString().orEmpty()
+                                adjusting = account.id
+                            },
                             onDelete = { deleting = account.id },
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -229,6 +244,31 @@ fun WalletScreen(
                 }
             }
         }
+    }
+
+    adjusting?.let { id ->
+        val currency = state.accounts.firstOrNull { it.id == id }?.currencyCode ?: "IDR"
+        val amount = parseMinorUnits(actualBalance, currency)
+        AlertDialog(
+            onDismissRequest = { adjusting = null },
+            title = { Text("Penyesuaian saldo") },
+            text = {
+                OutlinedTextField(
+                    value = actualBalance,
+                    onValueChange = { if (it.length <= 24 && it.matches(Regex("-?[0-9]*([,.][0-9]*)?"))) actualBalance = it },
+                    label = { Text("Saldo sebenarnya ($currency)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    supportingText = { Text("Selisih dicatat sebagai penyesuaian saldo.") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (amount != null) viewModel.reconcile(id, amount) { adjusting = null }
+                }, enabled = amount != null) { Text("Simpan") }
+            },
+            dismissButton = { TextButton(onClick = { adjusting = null }) { Text("Batal") } },
+        )
     }
 
     deleting?.let { id ->
@@ -257,12 +297,14 @@ fun WalletScreen(
 @Composable
 private fun WalletCard(
     account: WalletAccountEntity,
+    balance: Long,
     numbersVisible: Boolean,
     expanded: Boolean,
     copied: CopiedKey?,
     onToggleExpand: () -> Unit,
     onCopy: (String, String) -> Unit,
     onEdit: () -> Unit,
+    onAdjust: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -281,6 +323,8 @@ private fun WalletCard(
     val badge = when {
         isCard -> account.cardNetwork?.uppercase() ?: "KARTU"
         isBank -> "BANK"
+        account.type == WalletAccountType.CASH -> "TUNAI"
+        account.type == WalletAccountType.INVESTMENT -> "INVESTASI"
         else -> "E-WALLET"
     }
     val numberShown = if (numbersVisible) {
@@ -351,7 +395,8 @@ private fun WalletCard(
             )
         }
 
-        Text(
+        Text(text = formatMoney(balance, account.currencyCode), style = MaterialTheme.typography.titleMedium)
+        if (account.accountNumber.isNotBlank()) Text(
             text = numberShown,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.ExtraBold,
@@ -360,14 +405,14 @@ private fun WalletCard(
         )
 
         if (expanded) {
-            CopyRow(
+            if (account.ownerName.isNotBlank()) CopyRow(
                 label = "Nama pemilik",
                 value = account.ownerName,
                 copied = copied?.field == "owner",
                 copyLabel = "Salin nama pemilik ${account.name}",
                 onCopy = { onCopy(account.ownerName, "owner") },
             )
-            CopyRow(
+            if (account.accountNumber.isNotBlank()) CopyRow(
                 label = "Nomor",
                 value = numberShown,
                 copied = copied?.field == "number",
@@ -390,6 +435,7 @@ private fun WalletCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            TextButton(onClick = onAdjust) { Text("Sesuaikan saldo") }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = onEdit,
@@ -401,7 +447,7 @@ private fun WalletCard(
                     Spacer(modifier = Modifier.size(6.dp))
                     Text("Ubah", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 }
-                OutlinedButton(
+                if (account.id != HISTORY_WALLET_ID) OutlinedButton(
                     onClick = onDelete,
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, FinanceColors.NegativeSoft),

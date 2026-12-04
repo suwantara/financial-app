@@ -6,35 +6,32 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
-import kotlin.math.abs
+import java.math.RoundingMode
+import java.text.NumberFormat
+import java.util.Currency
 
-private val idLocale = Locale("id", "ID")
-private val groupedFormat = java.text.NumberFormat.getIntegerInstance(idLocale)
+private val idLocale = Locale.forLanguageTag("id-ID")
+private val rupiah = Currency.getInstance("IDR").getSymbol(idLocale)
+private fun integerFormat() = NumberFormat.getIntegerInstance(idLocale)
 private val dayGroupFormatter = DateTimeFormatter.ofPattern("EEEE, d MMM", idLocale)
 private val dateDisplayFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", idLocale)
 private val monthFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", idLocale)
 private val todayLineFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", idLocale)
 
 /** "Rp 25.000" */
-fun formatRupiah(amountRupiah: Long): String = "Rp " + groupedFormat.format(amountRupiah)
+fun formatRupiah(amountRupiah: Long): String = "$rupiah " + integerFormat().format(amountRupiah)
 
 /** Versi ringkas untuk ruang sempit: Rp2,5 jt / Rp850 rb. */
 fun formatRupiahCompact(amountRupiah: Long): String {
     val sign = if (amountRupiah < 0) "-" else ""
-    val value = abs(amountRupiah)
-    fun scaled(divisor: Double): String {
-        val scaled = value / divisor
-        return if (scaled == scaled.toLong().toDouble()) {
-            scaled.toLong().toString()
-        } else {
-            String.format(idLocale, "%.1f", scaled)
-        }
-    }
+    val value = amountRupiah.toBigDecimal().abs()
+    fun scaled(power: Int): String = value.movePointLeft(power).setScale(1, RoundingMode.HALF_UP)
+        .stripTrailingZeros().toPlainString().replace('.', ',')
     return when {
-        value >= 1_000_000_000L -> "${sign}Rp${scaled(1_000_000_000.0)} M"
-        value >= 1_000_000L -> "${sign}Rp${scaled(1_000_000.0)} jt"
-        value >= 10_000L -> "${sign}Rp${scaled(1_000.0)} rb"
-        else -> "${sign}${formatRupiah(value)}"
+        value >= 1_000_000_000L.toBigDecimal() -> "$sign$rupiah${scaled(9)} M"
+        value >= 1_000_000L.toBigDecimal() -> "$sign$rupiah${scaled(6)} jt"
+        value >= 10_000L.toBigDecimal() -> "$sign$rupiah${scaled(3)} rb"
+        else -> formatRupiah(amountRupiah)
     }
 }
 
@@ -65,15 +62,16 @@ fun formatAmountInput(value: String): String {
     val digits = value.filter { it.isDigit() }
     if (digits.isEmpty()) return ""
     val amount = digits.toLongOrNull() ?: return value
-    return groupedFormat.format(amount)
+    return integerFormat().format(amount)
 }
 
 /** Persen perubahan dua periode, dibulatkan; null saat pembandingnya nol. */
 fun percentChange(current: Long, previous: Long): Int? {
     if (previous == 0L) return null
-    val change = (current - previous).toDouble() / abs(previous.toDouble()) * 100.0
-    if (!change.isFinite()) return null
-    return Math.round(change).toInt()
+    return runCatching {
+        (current.toBigDecimal() - previous.toBigDecimal()).movePointRight(2)
+            .divide(previous.toBigDecimal().abs(), 0, RoundingMode.HALF_UP).intValueExact()
+    }.getOrNull()
 }
 
 /** Mask nomor kartu saat mengetik: "1234567812345678" menjadi "1234 5678 1234 5678". */

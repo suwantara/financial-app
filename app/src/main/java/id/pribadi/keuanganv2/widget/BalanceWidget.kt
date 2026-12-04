@@ -34,7 +34,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import id.pribadi.keuanganv2.KeuanganApplication
 import id.pribadi.keuanganv2.data.FinanceRepository
-import id.pribadi.keuanganv2.ui.theme.FinanceColors
+import id.pribadi.keuanganv2.ui.theme.DarkPalette
 import id.pribadi.keuanganv2.util.formatRupiah
 import java.time.LocalDate
 
@@ -68,7 +68,7 @@ class BalanceWidget : GlanceAppWidget() {
                 Row(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .background(ColorProvider(FinanceColors.Canvas))
+                        .background(ColorProvider(DarkPalette.Canvas))
                         .cornerRadius(16.dp)
                         .padding(horizontal = 12.dp, vertical = 12.dp),
                     horizontalAlignment = Alignment.Start,
@@ -78,7 +78,7 @@ class BalanceWidget : GlanceAppWidget() {
                         Text(
                             text = "KENDALI · ${SHORT_MONTHS[now.monthValue - 1].uppercase()}",
                             style = TextStyle(
-                                color = ColorProvider(FinanceColors.Muted),
+                                color = ColorProvider(DarkPalette.Muted),
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
                             ),
@@ -87,7 +87,7 @@ class BalanceWidget : GlanceAppWidget() {
                         Text(
                             text = formatRupiah(net),
                             style = TextStyle(
-                                color = ColorProvider(FinanceColors.Ink),
+                                color = ColorProvider(DarkPalette.Ink),
                                 fontSize = 21.sp,
                                 fontWeight = FontWeight.Bold,
                             ),
@@ -96,16 +96,16 @@ class BalanceWidget : GlanceAppWidget() {
                     Row {
                         QuickButton(
                             label = "+ Masuk",
-                            container = FinanceColors.Accent,
-                            content = FinanceColors.OnAccent,
+                            container = DarkPalette.Accent,
+                            content = DarkPalette.OnAccent,
                             deepLink = "kendali://transaction/new?type=income",
                             context = context,
                         )
                         Spacer(modifier = GlanceModifier.width(6.dp))
                         QuickButton(
                             label = "− Keluar",
-                            container = FinanceColors.Negative,
-                            content = FinanceColors.OnAccent,
+                            container = DarkPalette.Negative,
+                            content = DarkPalette.OnNegative,
                             deepLink = "kendali://transaction/new?type=expense",
                             context = context,
                         )
