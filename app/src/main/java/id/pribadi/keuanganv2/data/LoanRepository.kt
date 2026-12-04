@@ -1,5 +1,6 @@
 package id.pribadi.keuanganv2.data
 
+import androidx.room.withTransaction
 import id.pribadi.keuanganv2.data.local.FinanceDatabase
 import id.pribadi.keuanganv2.data.local.entity.LoanEntity
 import id.pribadi.keuanganv2.data.local.entity.TransactionEntity
@@ -8,6 +9,7 @@ import id.pribadi.keuanganv2.util.nowIso
 import id.pribadi.keuanganv2.util.todayIsoDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.math.RoundingMode
 
 /** 'hutang' (saya berutang) | 'piutang' (saya berpiutang) */
 object LoanType {
@@ -47,19 +49,19 @@ fun calculateLoan(
     tenorMonths: Int,
     interestPeriod: String = InterestPeriod.YEAR,
 ): LoanCalculation {
-    if (principalRupiah <= 0 || tenorMonths <= 0) {
+    if (principalRupiah <= 0 || tenorMonths <= 0 || !interestRatePercent.isFinite()) {
         return LoanCalculation(0, 0, 0)
     }
-    val periods = if (interestPeriod == InterestPeriod.MONTH) {
-        tenorMonths.toDouble()
-    } else {
-        tenorMonths / 12.0
-    }
-    val totalInterest = Math.round(
-        principalRupiah * (interestRatePercent / 100.0) * periods,
-    )
-    val total = principalRupiah + totalInterest
-    val installment = Math.ceil(total.toDouble() / tenorMonths).toLong()
+    val denominator = if (interestPeriod == InterestPeriod.MONTH) 100 else 1200
+    val totalInterest = principalRupiah.toBigDecimal()
+        .multiply(interestRatePercent.toBigDecimal())
+        .multiply(tenorMonths.toBigDecimal())
+        .divide(denominator.toBigDecimal(), 0, RoundingMode.HALF_UP)
+        .longValueExact()
+    val total = Math.addExact(principalRupiah, totalInterest)
+    val installment = total.toBigDecimal()
+        .divide(tenorMonths.toBigDecimal(), 0, RoundingMode.CEILING)
+        .longValueExact()
     return LoanCalculation(totalInterest, total, installment)
 }
 
@@ -158,34 +160,36 @@ class LoanRepository(private val database: FinanceDatabase) {
                 ),
             )
         } else {
-            val newId = createId("loan")
-            loanDao.insert(
-                LoanEntity(
-                    id = newId,
-                    type = input.type,
-                    name = input.name.trim(),
-                    counterparty = input.counterparty.trim(),
-                    principalRupiah = input.principalRupiah,
-                    interestRatePercent = input.interestRatePercent,
-                    interestPeriod = input.interestPeriod,
-                    tenorMonths = input.tenorMonths,
-                    monthlyInstallmentRupiah = input.monthlyInstallmentRupiah,
-                    totalRupiah = calculation.totalRupiah,
-                    startedAt = input.startedAt,
-                    paidInstallments = 0,
-                    status = LoanStatus.ACTIVE,
-                    note = input.note?.trim()?.ifEmpty { null },
-                    createdAt = timestamp,
-                    updatedAt = timestamp,
-                ),
-            )
-            if (recordDisbursement) {
-                recordDisbursementTransaction(
-                    loanId = newId,
-                    type = input.type,
-                    principalRupiah = input.principalRupiah,
-                    name = input.name.trim(),
+            database.withTransaction {
+                val newId = createId("loan")
+                loanDao.insert(
+                    LoanEntity(
+                        id = newId,
+                        type = input.type,
+                        name = input.name.trim(),
+                        counterparty = input.counterparty.trim(),
+                        principalRupiah = input.principalRupiah,
+                        interestRatePercent = input.interestRatePercent,
+                        interestPeriod = input.interestPeriod,
+                        tenorMonths = input.tenorMonths,
+                        monthlyInstallmentRupiah = input.monthlyInstallmentRupiah,
+                        totalRupiah = calculation.totalRupiah,
+                        startedAt = input.startedAt,
+                        paidInstallments = 0,
+                        status = LoanStatus.ACTIVE,
+                        note = input.note?.trim()?.ifEmpty { null },
+                        createdAt = timestamp,
+                        updatedAt = timestamp,
+                    ),
                 )
+                if (recordDisbursement) {
+                    recordDisbursementTransaction(
+                        loanId = newId,
+                        type = input.type,
+                        principalRupiah = input.principalRupiah,
+                        name = input.name.trim(),
+                    )
+                }
             }
         }
         return null
@@ -203,27 +207,22 @@ class LoanRepository(private val database: FinanceDatabase) {
         name: String,
     ) {
         val isHutang = type == LoanType.HUTANG
-        try {
-            transactionDao.insert(
-                TransactionEntity(
-                    id = createId("trx"),
-                    type = if (isHutang) TransactionType.INCOME else TransactionType.EXPENSE,
-                    amountRupiah = principalRupiah,
-                    title = if (isHutang) "Dana pinjaman $name" else "Memberi pinjaman $name",
-                    categoryId = if (isHutang) "income-other" else "expense-other",
-                    occurredAt = todayIsoDate(),
-                    note = "Pencairan dana pinjaman",
-                    subscriptionId = null,
-                    subscriptionDueDate = null,
-                    loanId = loanId,
-                    createdAt = nowIso(),
-                    updatedAt = nowIso(),
-                ),
-            )
-        } catch (_: Exception) {
-            // Kategori bawaan tidak ada: pinjaman tetap tersimpan, hanya
-            // pencairannya yang tidak tercatat di arus kas.
-        }
+        transactionDao.insert(
+            TransactionEntity(
+                id = createId("trx"),
+                type = if (isHutang) TransactionType.INCOME else TransactionType.EXPENSE,
+                amountRupiah = principalRupiah,
+                title = if (isHutang) "Dana pinjaman $name" else "Memberi pinjaman $name",
+                categoryId = if (isHutang) "income-other" else "expense-other",
+                occurredAt = todayIsoDate(),
+                note = "Pencairan dana pinjaman",
+                subscriptionId = null,
+                subscriptionDueDate = null,
+                loanId = loanId,
+                createdAt = nowIso(),
+                updatedAt = nowIso(),
+            ),
+        )
     }
 
     /**
@@ -231,18 +230,22 @@ class LoanRepository(private val database: FinanceDatabase) {
      * pemasukan untuk piutang) dan menambah penghitung cicilan. Lunas
      * otomatis saat penghitung mencapai tenor.
      */
-    suspend fun payInstallment(loanId: String): String? {
-        val loan = loanDao.getById(loanId) ?: return "Pinjaman tidak ditemukan."
-        if (loan.status == LoanStatus.SETTLED) return "Pinjaman sudah lunas."
-        if (loan.paidInstallments >= loan.tenorMonths) return "Semua cicilan sudah direkam."
+    suspend fun payInstallment(loanId: String): String? = database.withTransaction {
+        val loan = loanDao.getById(loanId) ?: return@withTransaction "Pinjaman tidak ditemukan."
+        if (loan.status == LoanStatus.SETTLED) return@withTransaction "Pinjaman sudah lunas."
+        if (loan.paidInstallments >= loan.tenorMonths) return@withTransaction "Semua cicilan sudah direkam."
 
+        val remaining = (loan.totalRupiah.toBigInteger() - loan.monthlyInstallmentRupiah.toBigInteger() * loan.paidInstallments.toBigInteger())
+            .coerceAtLeast(0.toBigInteger()).longValueExact()
+        if (remaining == 0L) return@withTransaction "Pinjaman sudah lunas."
+        val payment = minOf(loan.monthlyInstallmentRupiah, remaining)
         val isHutang = loan.type == LoanType.HUTANG
         try {
             transactionDao.insert(
                 TransactionEntity(
                     id = createId("trx"),
                     type = if (isHutang) TransactionType.EXPENSE else TransactionType.INCOME,
-                    amountRupiah = loan.monthlyInstallmentRupiah,
+                    amountRupiah = payment,
                     title = "Cicilan ${loan.name}",
                     categoryId = if (isHutang) "expense-other" else "income-other",
                     occurredAt = todayIsoDate(),
@@ -254,8 +257,8 @@ class LoanRepository(private val database: FinanceDatabase) {
                     updatedAt = nowIso(),
                 ),
             )
-        } catch (_: Exception) {
-            return "Kategori bawaan cicilan tidak ditemukan. Pulihkan kategori Lainnya terlebih dahulu."
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            return@withTransaction "Kategori bawaan cicilan tidak ditemukan. Pulihkan kategori Lainnya terlebih dahulu."
         }
 
         val paid = loan.paidInstallments + 1
@@ -266,7 +269,7 @@ class LoanRepository(private val database: FinanceDatabase) {
                 updatedAt = nowIso(),
             ),
         )
-        return null
+        null
     }
 
     /** Tandai lunas manual (misalnya piutang dibayar sekaligus) atau buka lagi. */

@@ -3,11 +3,13 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
-    <!-- Update dalam aplikasi via GitHub Releases: pemeriksa versi + unduh
-         APK. Satu-satunya penggunaan jaringan di aplikasi ini; data
-         keuangan tidak pernah dikirim ke mana pun. -->
+    <!-- Untuk pemeriksaan versi dan mengambil kurs referensi; data keuangan
+         pengguna tetap lokal dan tidak dikirim ke layanan tersebut. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Menampilkan installer sistem setelah APK update terunduh; user
          memberi izin "instal aplikasi tidak dikenal" sekali saja. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -20,7 +22,7 @@
          Dokumentasi: Behavior changes Android 16. -->
     <application
         android:name=".KeuanganApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:enableOnBackInvokedCallback="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -51,7 +53,23 @@
                     android:host="transaction"
                     android:scheme="kendali" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
         </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
 
         <receiver
             android:name=".widget.BalanceWidgetReceiver"

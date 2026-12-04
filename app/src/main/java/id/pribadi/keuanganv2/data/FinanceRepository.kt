@@ -1,7 +1,11 @@
 package id.pribadi.keuanganv2.data
 
+import androidx.room.withTransaction
 import id.pribadi.keuanganv2.data.local.FinanceDatabase
 import id.pribadi.keuanganv2.data.local.dao.MonthlyTotals
+import id.pribadi.keuanganv2.data.local.dao.NamedExpense
+import id.pribadi.keuanganv2.data.local.dao.WalletBalance
+import id.pribadi.keuanganv2.data.local.entity.HISTORY_WALLET_ID
 import id.pribadi.keuanganv2.data.local.dao.TransactionWithCategory
 import id.pribadi.keuanganv2.data.local.entity.CategoryEntity
 import id.pribadi.keuanganv2.data.local.entity.SubscriptionEntity
@@ -12,13 +16,14 @@ import id.pribadi.keuanganv2.util.nowIso
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.first
 import java.time.LocalDate
+import java.time.YearMonth
 
 /** Status satu jenis: 'income' | 'expense'. */
 object TransactionType {
     const val INCOME = "income"
     const val EXPENSE = "expense"
+    const val TRANSFER = "transfer"
 }
 
 data class HomeUiState(
@@ -30,6 +35,9 @@ data class HomeUiState(
     val expenseRupiah: Long = 0,
     val netRupiah: Long = 0,
     val budgetRupiah: Long? = null,
+    val wallets: List<WalletBalance> = emptyList(),
+    val previousBalance: Long = 0,
+    val totalBalance: Long = 0,
     /** Hutang & piutang aktif, TIDAK dihitung ke dalam saldo tunai. */
     val hutangSisaRupiah: Long = 0,
     val piutangSisaRupiah: Long = 0,
@@ -44,6 +52,8 @@ data class CategoryShare(
     val categoryName: String,
     val totalRupiah: Long,
 )
+
+data class MonthlyWalletBalance(val month: YearMonth, val rupiah: Long)
 
 data class AnalyticsUiState(
     val isLoading: Boolean = true,
@@ -61,20 +71,21 @@ data class AnalyticsUiState(
     /** Pengeluaran per hari selama setahun (heatmap); hanya hari bernilai. */
     val yearlyExpenses: Map<LocalDate, Long> = emptyMap(),
     val categoryShares: List<CategoryShare> = emptyList(),
+    val tags: List<NamedExpense> = emptyList(),
+    val merchants: List<NamedExpense> = emptyList(),
+    val walletTrend: List<MonthlyWalletBalance> = emptyList(),
 )
 
 class FinanceRepository(
     private val database: FinanceDatabase,
     private val attachmentRepository: AttachmentRepository,
+    val subscriptionRepository: SubscriptionRepository,
 ) {
 
     private val categoryDao = database.categoryDao()
     private val transactionDao = database.transactionDao()
     private val subscriptionDao = database.subscriptionDao()
     private val loanDao = database.loanDao()
-
-    /** Dipakai alur Bayar di TransactionFormViewModel. */
-    val subscriptionRepository = SubscriptionRepository(database)
 
     /** Category pertama yang cocok tipe, dipakai default form saat belum memilih. */
     fun observeCategories(type: String): Flow<List<CategoryEntity>> =
@@ -101,11 +112,16 @@ class FinanceRepository(
         val budgetFlow = database.appSettingDao().observeMonthlyBudget()
             .map { text -> text?.toLongOrNull() }
         val loansFlow = loanDao.observeAll()
-        return combine(moneyFlow, subscriptionsFlow, budgetFlow, loansFlow) { (totals, transactions), subscriptions, budget, loans ->
+        val walletsFlow = combine(
+            database.walletAccountDao().observeBalances(to),
+            database.walletAccountDao().observeBalances(from),
+        ) { current, previous -> current to previous }
+        return combine(moneyFlow, subscriptionsFlow, budgetFlow, loansFlow, walletsFlow) {
+                (totals, transactions), subscriptions, budget, loans, (wallets, previous) ->
             val dueSoon = subscriptions
                 .filter { it.isActive && daysUntilDate(it.nextDueDate) <= 30 }
                 .sortedBy { it.nextDueDate }
-                .take(3)
+                .take(2)
             val active = loans.filter { it.status == "active" }
             val hutangSisa = active
                 .filter { it.type == "hutang" }
@@ -127,6 +143,9 @@ class FinanceRepository(
                 expenseRupiah = totals.expense_rupiah,
                 netRupiah = totals.income_rupiah - totals.expense_rupiah,
                 budgetRupiah = budget,
+                wallets = wallets,
+                previousBalance = previous.sumOf { it.asRupiah() },
+                totalBalance = wallets.sumOf { it.asRupiah() },
                 hutangSisaRupiah = hutangSisa,
                 piutangSisaRupiah = piutangSisa,
                 recent = transactions,
@@ -178,7 +197,19 @@ class FinanceRepository(
             )
         }
 
-        return combine(monthlyFlow, transactionDao.observeDailyExpenseTotals(yearFrom, yearTo)) { part, yearDaily ->
+        val monthEnd = YearMonth.of(year, month)
+        val periods = (5L downTo 0L).map { monthEnd.minusMonths(it) }
+        val walletTrend = combine(periods.map { period ->
+            database.walletAccountDao().observeBalances(period.plusMonths(1).atDay(1).toString())
+                .map { balances -> MonthlyWalletBalance(period, balances.sumOf { it.asRupiah() }) }
+        }) { it.toList() }
+        return combine(
+            monthlyFlow,
+            transactionDao.observeDailyExpenseTotals(yearFrom, yearTo),
+            database.transactionDetailsDao().expensesByTag(from, to),
+            database.transactionDetailsDao().expensesByMerchant(from, to),
+            walletTrend,
+        ) { part, yearDaily, tags, merchants, trend ->
             val yearly = yearDaily.mapNotNull { row ->
                 runCatching { LocalDate.parse(row.occurred_at) }.getOrNull()?.to(row.total_rupiah)
             }.toMap()
@@ -194,6 +225,9 @@ class FinanceRepository(
                 dailyExpenses = part.dailyExpenses,
                 yearlyExpenses = yearly,
                 categoryShares = part.categoryShares,
+                tags = tags,
+                merchants = merchants,
+                walletTrend = trend,
             )
         }
     }
@@ -206,16 +240,20 @@ class FinanceRepository(
     suspend fun insertTransaction(
         transactionId: String,
         type: String,
-        amountRupiah: Long,
+        amount: Long,
         title: String,
         categoryId: String,
         occurredAt: String,
         note: String?,
         loanId: String? = null,
+        walletId: String = HISTORY_WALLET_ID,
+        targetWalletId: String? = null,
+        adminFee: Long = 0,
+        receivedAmount: Long? = null,
     ) {
         val category = categoryDao.getById(categoryId)
             ?: throw IllegalArgumentException("Kategori tidak ditemukan.")
-        if (category.type != type) {
+        if (category.type != (if (type == TransactionType.TRANSFER) TransactionType.EXPENSE else type)) {
             throw IllegalArgumentException(
                 if (type == TransactionType.INCOME) {
                     "Pilih kategori pemasukan untuk transaksi ini."
@@ -224,12 +262,20 @@ class FinanceRepository(
                 },
             )
         }
+        validateTransaction(type, amount, walletId, targetWalletId, adminFee)
+        val ledger = database.walletAccountDao().ledgerAmounts(
+            walletId, amount, adminFee, targetWalletId, receivedAmount,
+        )
         val timestamp = nowIso()
         transactionDao.insert(
             TransactionEntity(
                 id = transactionId,
                 type = type,
-                amountRupiah = amountRupiah,
+                amountRupiah = ledger.amountRupiah,
+                walletAmount = amount,
+                targetAmount = ledger.targetAmount,
+                walletAdminFee = adminFee,
+                exchangeRate = ledger.exchangeRate,
                 title = title.trim(),
                 categoryId = categoryId,
                 occurredAt = occurredAt,
@@ -237,6 +283,9 @@ class FinanceRepository(
                 subscriptionId = null,
                 subscriptionDueDate = null,
                 loanId = loanId,
+                walletId = walletId,
+                targetWalletId = targetWalletId,
+                adminFee = ledger.feeRupiah,
                 createdAt = timestamp,
                 updatedAt = timestamp,
             ),
@@ -255,11 +304,15 @@ class FinanceRepository(
     suspend fun updateTransaction(
         id: String,
         type: String,
-        amountRupiah: Long,
+        amount: Long,
         title: String,
         categoryId: String,
         occurredAt: String,
         note: String?,
+        walletId: String? = null,
+        targetWalletId: String? = null,
+        adminFee: Long = 0,
+        receivedAmount: Long? = null,
     ) {
         val existing = transactionDao.getById(id)
             ?: throw IllegalArgumentException("Transaksi tidak ditemukan.")
@@ -268,7 +321,7 @@ class FinanceRepository(
         }
         val category = categoryDao.getById(categoryId)
             ?: throw IllegalArgumentException("Kategori tidak ditemukan.")
-        if (category.type != type) {
+        if (category.type != (if (type == TransactionType.TRANSFER) TransactionType.EXPENSE else type)) {
             throw IllegalArgumentException(
                 if (type == TransactionType.INCOME) {
                     "Pilih kategori pemasukan untuk transaksi ini."
@@ -277,24 +330,49 @@ class FinanceRepository(
                 },
             )
         }
+        val sourceId = walletId ?: existing.walletId ?: HISTORY_WALLET_ID
+        validateTransaction(type, amount, sourceId, targetWalletId, adminFee)
+        val ledger = database.walletAccountDao().ledgerAmounts(
+            sourceId, amount, adminFee, targetWalletId, receivedAmount,
+            historicalRate = existing.exchangeRate.takeIf { existing.walletId == sourceId },
+        )
         transactionDao.update(
             existing.copy(
                 type = type,
-                amountRupiah = amountRupiah,
+                amountRupiah = ledger.amountRupiah,
+                walletAmount = amount,
+                targetAmount = ledger.targetAmount,
+                walletAdminFee = adminFee,
+                exchangeRate = ledger.exchangeRate,
                 title = title.trim(),
                 categoryId = categoryId,
                 occurredAt = occurredAt,
                 note = note?.trim()?.ifEmpty { null },
+                walletId = sourceId,
+                targetWalletId = targetWalletId,
+                adminFee = ledger.feeRupiah,
                 updatedAt = nowIso(),
             ),
         )
     }
 
+    private fun validateTransaction(type: String, amount: Long, source: String, target: String?, fee: Long) {
+        require(amount > 0) { "Nominal harus lebih besar dari nol." }
+        if (type == TransactionType.TRANSFER) {
+            require(target != null && target != source) { "Pilih dompet tujuan yang berbeda." }
+            require(fee >= 0 && fee <= Long.MAX_VALUE - amount) { "Biaya admin terlalu besar atau tidak valid." }
+        } else {
+            require(target == null && fee == 0L)
+        }
+    }
+
     suspend fun deleteTransaction(id: String) {
-        // Foto dihapus dulu (butuh barisnya untuk lokasi file); baris
-        // transaksi lalu meng-cascade baris attachment.
-        attachmentRepository.deleteForTransaction(id)
-        transactionDao.delete(id)
+        val attachments = database.withTransaction {
+            val items = attachmentRepository.listForTransaction(id)
+            transactionDao.delete(id) // CASCADE menghapus baris lampiran.
+            items
+        }
+        attachmentRepository.discardFiles(attachments)
     }
 
     // ===== Kategori =====
@@ -350,20 +428,27 @@ class FinanceRepository(
         }
     }
 
-    // ===== Export CSV =====
-
-    suspend fun exportCsv(): String {
-        val categories = categoryDao.getAll().associateBy({ it.id }, { it.name })
-        val lines = mutableListOf("Tanggal;Jenis;Kategori;Judul;Nominal;Catatan")
-        transactionDao.getAll().forEach { transaction ->
-            val type = if (transaction.type == TransactionType.INCOME) "pemasukan" else "pengeluaran"
-            val category = categories[transaction.categoryId] ?: "Kategori"
-            val note = transaction.note?.replace(";", ",") ?: ""
-            lines.add(
-                "${transaction.occurredAt};$type;${transaction.title.replace(";", ",")};$category;${transaction.amountRupiah};$note",
-            )
+    suspend fun reportRows(): List<List<String>> = database.withTransaction {
+        val categories = categoryDao.getAll().associate { it.id to it.name }
+        val wallets = database.walletAccountDao().getAll().associate { it.id to it.name }
+        val transactions = transactionDao.getAll()
+        val tags = database.transactionDetailsDao().allTaggedTransactions().groupBy({ it.transaction_id }, { it.name })
+        buildList {
+            add(listOf("Tanggal", "Jenis", "Kategori", "Judul", "Nominal IDR", "Catatan", "Dompet", "Dompet tujuan", "Biaya admin", "Tag"))
+            transactions.forEach { transaction ->
+                val type = if (transaction.isReconciliation) "Penyesuaian saldo" else when (transaction.type) {
+                    TransactionType.INCOME -> "Pemasukan"
+                    TransactionType.TRANSFER -> "Transfer"
+                    else -> "Pengeluaran"
+                }
+                add(listOf(
+                    transaction.occurredAt, type, categories[transaction.categoryId].orEmpty(),
+                    transaction.title, transaction.amountRupiah.toString(), transaction.note.orEmpty(),
+                    wallets[transaction.walletId].orEmpty(), wallets[transaction.targetWalletId].orEmpty(),
+                    transaction.adminFee.toString(), tags[transaction.id].orEmpty().joinToString(", "),
+                ))
+            }
         }
-        return lines.joinToString("\n")
     }
 
     companion object {

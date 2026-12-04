@@ -11,6 +11,8 @@ import id.pribadi.keuanganv2.data.WalletAccountInput
 import id.pribadi.keuanganv2.data.WalletAccountType
 import id.pribadi.keuanganv2.data.WalletRepository
 import id.pribadi.keuanganv2.util.formatExpiryInput
+import id.pribadi.keuanganv2.domain.inputMoney
+import id.pribadi.keuanganv2.domain.parseMinorUnits
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +27,9 @@ data class WalletFormUiState(
     val note: String = "",
     val cardNetwork: String = CardNetwork.VISA,
     val cardExpiry: String = "",
+    val initialBalance: String = "",
+    val currency: String = "IDR",
+    val rate: String = "",
     val error: String? = null,
     val isBusy: Boolean = false,
 )
@@ -50,6 +55,9 @@ class WalletFormViewModel(
                     accountNumber = account.accountNumber,
                     ownerName = account.ownerName,
                     note = account.note ?: "",
+                    initialBalance = inputMoney(account.initialBalance, account.currencyCode),
+                    currency = account.currencyCode,
+                    rate = repository.getRate(account.currencyCode).orEmpty(),
                     cardNetwork = account.cardNetwork ?: CardNetwork.VISA,
                     cardExpiry = account.cardExpiry ?: "",
                 )
@@ -59,6 +67,27 @@ class WalletFormViewModel(
 
     fun onTypeChange(type: String) {
         _uiState.value = _uiState.value.copy(type = type, error = null)
+    }
+
+    fun onInitialBalanceChange(value: String) {
+        if (value.length <= 24 && value.matches(Regex("-?[0-9]*([,.][0-9]*)?"))) {
+            _uiState.value = _uiState.value.copy(initialBalance = value, error = null)
+        }
+    }
+
+    fun selectCurrency(code: String) {
+        if (walletId != null || _uiState.value.currency == code) return
+        _uiState.value = _uiState.value.copy(currency = code, rate = "", initialBalance = "", error = null)
+        viewModelScope.launch {
+            val rate = repository.getRate(code).orEmpty()
+            if (_uiState.value.currency == code && _uiState.value.rate.isEmpty()) {
+                _uiState.value = _uiState.value.copy(rate = rate)
+            }
+        }
+    }
+
+    fun onRateChange(rate: String) {
+        _uiState.value = _uiState.value.copy(rate = rate.take(24), error = null)
     }
 
     fun onNameChange(value: String) {
@@ -90,9 +119,15 @@ class WalletFormViewModel(
     }
 
     fun save() {
+        val state = _uiState.value
+        if (state.isBusy || (walletId != null && !state.isEditing)) return
+        val initialBalance = if (state.initialBalance.isBlank()) 0L else parseMinorUnits(state.initialBalance, state.currency)
+        if (initialBalance == null) {
+            _uiState.value = state.copy(error = "Saldo awal tidak valid.")
+            return
+        }
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isBusy = true, error = null)
-            val state = _uiState.value
+            _uiState.value = state.copy(isBusy = true, error = null)
             // Data jaringan & masa berlaku hanya untuk kartu; tipe lain
             // dikirim null agar tidak ditolak validasi repository.
             val isCard = state.type == WalletAccountType.CARD
@@ -100,6 +135,9 @@ class WalletFormViewModel(
                 id = walletId,
                 input = WalletAccountInput(
                     name = state.name,
+                    initialBalance = initialBalance,
+                    currency = state.currency,
+                    rate = state.rate,
                     type = state.type,
                     accountNumber = state.accountNumber,
                     ownerName = state.ownerName,

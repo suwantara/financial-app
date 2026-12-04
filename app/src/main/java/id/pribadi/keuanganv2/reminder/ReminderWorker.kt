@@ -18,9 +18,9 @@ import id.pribadi.keuanganv2.KeuanganApplication
 import id.pribadi.keuanganv2.MainActivity
 import id.pribadi.keuanganv2.R
 import id.pribadi.keuanganv2.util.daysUntilDate
-import id.pribadi.keuanganv2.util.formatRupiah
-import kotlinx.coroutines.flow.first
-import java.time.LocalDate
+import id.pribadi.keuanganv2.domain.formatMoney
+import java.time.Duration
+import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
 /**
@@ -31,9 +31,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
     override suspend fun doWork(): Result {
         val app = applicationContext as KeuanganApplication
-        val today = LocalDate.now()
         val due = app.database.subscriptionDao().getAll()
-            .filter { it.isActive && daysUntilDate(it.nextDueDate) in 0..3 }
+            .filter { it.isActive && daysUntilDate(it.nextDueDate) in setOf(0L, 3L) }
             .sortedBy { it.nextDueDate }
         if (due.isEmpty()) return Result.success()
 
@@ -50,7 +49,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             openIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val detail = due.joinToString("\n") { "${it.name} · ${formatRupiah(it.amountRupiah)}" }
+        val detail = due.joinToString("\n") { "${it.name} · ${formatMoney(it.amountRupiah, it.currencyCode)}" }
         val title = if (due.size == 1) {
             "Tagihan: ${due.first().name}"
         } else {
@@ -59,10 +58,11 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title)
-            .setContentText(due.first().let { formatRupiah(it.amountRupiah) })
+            .setContentText(due.first().let { formatMoney(it.amountRupiah, it.currencyCode) })
             .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .build()
         try {
             manager.notify(NOTIFICATION_ID, notification)
@@ -86,10 +86,15 @@ object ReminderScheduler {
     /** Jadwal harian + cek sekali sekarang supaya hasilnya langsung terlihat. */
     fun enable(context: Context) {
         val wm = WorkManager.getInstance(context)
+        val now = ZonedDateTime.now()
+        val today = now.toLocalDate().atTime(0, 5).atZone(now.zone)
+        val next = if (today.isAfter(now)) today else today.plusDays(1)
         wm.enqueueUniquePeriodicWork(
             PERIODIC_WORK,
             ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS).build(),
+            PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS)
+                .setInitialDelay(Duration.between(now, next).toMillis(), TimeUnit.MILLISECONDS)
+                .build(),
         )
         wm.enqueueUniqueWork(
             ONCE_WORK,

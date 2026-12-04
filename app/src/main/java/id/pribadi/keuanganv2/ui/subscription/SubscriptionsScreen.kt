@@ -1,6 +1,8 @@
 package id.pribadi.keuanganv2.ui.subscription
 
 import androidx.compose.foundation.background
+import id.pribadi.keuanganv2.data.subscriptionCycles
+import id.pribadi.keuanganv2.domain.formatMoney
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +38,7 @@ import id.pribadi.keuanganv2.data.local.entity.SubscriptionEntity
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.util.formatDateDisplay
 import id.pribadi.keuanganv2.util.formatRupiah
-import id.pribadi.keuanganv2.util.formatRupiahCompact
+import id.pribadi.keuanganv2.util.daysUntilDate
 
 @Composable
 fun SubscriptionsScreen(
@@ -130,7 +132,7 @@ fun SubscriptionsScreen(
 
             else -> {
                 if (state.activeCount > 0) {
-                    TotalCard(state.activeCount, state.monthlyEquivalentRupiah)
+                    TotalCard(state.activeCount, state.annualProjectedRupiah, state.missingRates)
                 }
                 state.subscriptions.forEach { subscription ->
                     SubscriptionCard(
@@ -149,7 +151,7 @@ fun SubscriptionsScreen(
 }
 
 @Composable
-private fun TotalCard(activeCount: Int, monthlyEquivalentRupiah: Long) {
+private fun TotalCard(activeCount: Int, annualProjectedRupiah: Long, missingRates: Boolean) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -178,16 +180,17 @@ private fun TotalCard(activeCount: Int, monthlyEquivalentRupiah: Long) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = "Setara ${formatRupiah(monthlyEquivalentRupiah)} / bulan",
+                text = "${formatRupiah(annualProjectedRupiah / 12)} / bulan",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "Gabungan $activeCount langganan aktif; paket tahunan dibagi 12.",
+                text = "${formatRupiah(annualProjectedRupiah)} / tahun · $activeCount aktif",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (missingRates) Text("Tambahkan kurs agar proyeksi mencakup semua langganan.")
         }
     }
 }
@@ -234,7 +237,7 @@ private fun SubscriptionCard(
                     maxLines = 1,
                 )
                 Text(
-                    text = "$categoryName · ${if (subscription.cycle == "monthly") "Bulanan" else "Tahunan"}",
+                    text = "$categoryName · ${subscriptionCycles[subscription.cycle] ?: "Bulanan"}",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -255,14 +258,19 @@ private fun SubscriptionCard(
 
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = formatRupiah(subscription.amountRupiah),
+                text = formatMoney(subscription.amountRupiah, subscription.currencyCode),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 letterSpacing = (-0.4).sp,
             )
             Text(
-                text = if (subscription.cycle == "monthly") "/ bulan" else "/ tahun",
+                text = when (subscription.cycle) {
+                    "weekly" -> "/ minggu"
+                    "quarterly" -> "/ kuartal"
+                    "yearly" -> "/ tahun"
+                    else -> "/ bulan"
+                },
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -280,6 +288,24 @@ private fun SubscriptionCard(
                 text = "Tagihan berikutnya · ${formatDateDisplay(subscription.nextDueDate)}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        val remainingDays = daysUntilDate(subscription.nextDueDate)
+        if (subscription.isActive && remainingDays <= 3L) {
+            val overdue = remainingDays < 0
+            val label = when {
+                overdue -> "Terlambat"
+                remainingDays == 0L -> "Hari ini"
+                else -> "Dalam $remainingDays hari"
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (overdue) FinanceColors.OnNegativeSoft else FinanceColors.OnWarningContainer,
+                modifier = Modifier
+                    .background(if (overdue) FinanceColors.NegativeSoft else FinanceColors.WarningContainer, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
 

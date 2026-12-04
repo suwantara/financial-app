@@ -1,54 +1,32 @@
 package id.pribadi.keuanganv2
 
 import android.app.Application
-import androidx.room.Room
+import dagger.hilt.android.HiltAndroidApp
+import id.pribadi.keuanganv2.backup.BackupRepository
 import id.pribadi.keuanganv2.data.AttachmentRepository
 import id.pribadi.keuanganv2.data.FinanceRepository
 import id.pribadi.keuanganv2.data.LoanRepository
 import id.pribadi.keuanganv2.data.SubscriptionRepository
 import id.pribadi.keuanganv2.data.WalletRepository
 import id.pribadi.keuanganv2.data.local.FinanceDatabase
+import id.pribadi.keuanganv2.reminder.RecurringWorker
+import id.pribadi.keuanganv2.reminder.CurrencyRateWorker
+import javax.inject.Inject
 
-/**
- * DI paling sederhana tanpa pustaka tambahan: satu instance database dan
- * repository untuk seluruh app. Ganti ke Hilt/Koin kalau proyek membesar.
- */
+@HiltAndroidApp
 class KeuanganApplication : Application() {
+    @Inject lateinit var database: FinanceDatabase
+    @Inject lateinit var attachmentRepository: AttachmentRepository
+    @Inject lateinit var repository: FinanceRepository
+    @Inject lateinit var subscriptionRepository: SubscriptionRepository
+    @Inject lateinit var backupRepository: BackupRepository
+    @Inject lateinit var walletRepository: WalletRepository
+    @Inject lateinit var loanRepository: LoanRepository
 
-    val database: FinanceDatabase by lazy {
-        Room.databaseBuilder(this, FinanceDatabase::class.java, FinanceDatabase.NAME)
-            .addMigrations(
-                FinanceDatabase.MIGRATION_1_2,
-                FinanceDatabase.MIGRATION_2_3,
-                FinanceDatabase.MIGRATION_3_4,
-                FinanceDatabase.MIGRATION_4_5,
-                FinanceDatabase.MIGRATION_5_6,
-            )
-            .addCallback(FinanceDatabase.SeedCallback)
-            .build()
-    }
-
-    val attachmentRepository: AttachmentRepository by lazy {
-        AttachmentRepository(this, database)
-    }
-
-    val repository: FinanceRepository by lazy {
-        FinanceRepository(database, attachmentRepository)
-    }
-
-    val subscriptionRepository: SubscriptionRepository by lazy {
-        SubscriptionRepository(database)
-    }
-
-    val backupRepository: id.pribadi.keuanganv2.backup.BackupRepository by lazy {
-        id.pribadi.keuanganv2.backup.BackupRepository(this, database)
-    }
-
-    val walletRepository: WalletRepository by lazy {
-        WalletRepository(database)
-    }
-
-    val loanRepository: LoanRepository by lazy {
-        LoanRepository(database)
+    override fun onCreate() {
+        super.onCreate()
+        RecurringWorker.schedule(this)
+        CurrencyRateWorker.schedule(this)
+        CurrencyRateWorker.refreshWhenOnline(this)
     }
 }

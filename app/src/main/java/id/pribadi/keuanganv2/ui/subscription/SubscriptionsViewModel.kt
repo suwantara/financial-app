@@ -1,5 +1,9 @@
 package id.pribadi.keuanganv2.ui.subscription
 
+import id.pribadi.keuanganv2.data.annualOccurrences
+import id.pribadi.keuanganv2.domain.parseRate
+import id.pribadi.keuanganv2.domain.toRupiah
+import java.math.BigDecimal
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -22,7 +26,8 @@ data class SubscriptionsUiState(
     val categoriesById: Map<String, String> = emptyMap(),
     val activeCount: Int = 0,
     /** Setara bulanan: paket tahunan dibagi 12, seperti versi React Native. */
-    val monthlyEquivalentRupiah: Long = 0,
+    val annualProjectedRupiah: Long = 0,
+    val missingRates: Boolean = false,
 )
 
 class SubscriptionsViewModel(
@@ -38,16 +43,21 @@ class SubscriptionsViewModel(
         combine(
             subscriptionRepository.observeSubscriptions(),
             app.repository.observeCategories("expense"),
-        ) { subscriptions, categories ->
+            app.walletRepository.observeRates(),
+        ) { subscriptions, categories, rates ->
             val active = subscriptions.filter { it.isActive }
+            val ratesByCode = rates.associate { it.currency to parseRate(it.rate) }
+            val annual = active.mapNotNull { item ->
+                val rate = if (item.currencyCode == "IDR") BigDecimal.ONE else ratesByCode[item.currencyCode]
+                rate?.let { toRupiah(Math.multiplyExact(item.amountRupiah, annualOccurrences(item.cycle).toLong()), item.currencyCode, it) }
+            }
             SubscriptionsUiState(
                 isLoading = false,
                 subscriptions = subscriptions,
                 categoriesById = categories.associateBy({ it.id }, { it.name }),
                 activeCount = active.size,
-                monthlyEquivalentRupiah = active.sumOf {
-                    if (it.cycle == "monthly") it.amountRupiah else it.amountRupiah / 12
-                },
+                annualProjectedRupiah = annual.sum(),
+                missingRates = annual.size < active.size,
             )
         }
         .catch { emit(SubscriptionsUiState(isLoading = false, error = "Daftar langganan belum dapat dimuat.")) }

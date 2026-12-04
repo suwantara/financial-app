@@ -1,12 +1,21 @@
 package id.pribadi.keuanganv2.ui.subscription
 
-import androidx.compose.foundation.background
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import id.pribadi.keuanganv2.domain.formatMoney
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalContext
+import id.pribadi.keuanganv2.data.isValidPaymentUrl
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,12 +45,14 @@ import id.pribadi.keuanganv2.ui.transaction.TransactionPrefill
  * jenis terkunci pengeluaran, dan Simpan menjalankan recordSubscriptionPayment
  * (anti-duplikat + tanggal tagihan maju dalam satu transaksi database).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubscriptionPaymentScreen(
     subscriptionId: String,
     onFinished: () -> Unit,
 ) {
-    val application = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val context = LocalContext.current
+    val application = context.applicationContext
             as KeuanganApplication
 
     var subscription by remember { mutableStateOf<SubscriptionEntity?>(null) }
@@ -83,33 +94,7 @@ fun SubscriptionPaymentScreen(
             }
         }
 
-        else -> Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(FinanceColors.LavenderSoft, RoundedCornerShape(20.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = "Catat pembayaran",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    letterSpacing = (-0.3).sp,
-                )
-                Text(
-                    text = "Pembayaran ini akan dicatat sebagai pengeluaran dan jadwal langganan akan dimajukan setelah disimpan.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
+        else -> {
             val formViewModel: TransactionFormViewModel = viewModel(
                 key = "pay_$subscriptionId",
                 factory = TransactionFormViewModel.factory(
@@ -119,23 +104,55 @@ fun SubscriptionPaymentScreen(
                     onSaved = onFinished,
                     prefill = TransactionPrefill(
                         amountRupiah = loaded.amountRupiah,
+                        currency = loaded.currencyCode,
                         title = loaded.name,
                         categoryId = loaded.categoryId,
-                        occurredAt = null,
                         note = loaded.note,
                     ),
-                    payment = SubscriptionPaymentContext(
-                        subscriptionId = loaded.id,
-                        billingDueDate = loaded.nextDueDate,
-                    ),
+                    payment = SubscriptionPaymentContext(loaded.id, loaded.nextDueDate),
                 ),
             )
-            TransactionFormScreen(
-                fixedType = "expense",
-                transactionId = null,
-                onSaved = onFinished,
-                viewModel = formViewModel,
-            )
+            val busy by formViewModel.isBusy.collectAsState()
+            val walletCurrency by formViewModel.currency.collectAsState()
+            var rate by remember(subscriptionId) { mutableStateOf("") }
+            var linkError by remember { mutableStateOf(false) }
+            ModalBottomSheet(onDismissRequest = { if (!busy) onFinished() }) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    if (loaded.currencyCode != "IDR") {
+                        Text("Tagihan · ${formatMoney(loaded.amountRupiah, loaded.currencyCode)}")
+                        if (walletCurrency == "IDR") {
+                            OutlinedTextField(
+                                value = rate,
+                                onValueChange = { value ->
+                                    rate = value.take(24)
+                                    formViewModel.applyBillingRate(rate)
+                                },
+                                enabled = !busy,
+                                singleLine = true,
+                                label = { Text("Koreksi kurs IDR per ${loaded.currencyCode}") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                    loaded.paymentUrl?.takeIf(::isValidPaymentUrl)?.let { url ->
+                        TextButton(onClick = {
+                            linkError = runCatching {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                                context.startActivity(intent)
+                            }.isFailure
+                        }) { Text("Buka Aplikasi/Web") }
+                    }
+                    if (linkError) Text("Tautan tidak dapat dibuka.", color = MaterialTheme.colorScheme.error)
+                }
+                TransactionFormScreen(
+                    fixedType = "expense",
+                    transactionId = null,
+                    onSaved = onFinished,
+                    viewModel = formViewModel,
+                )
+            }
         }
     }
 }

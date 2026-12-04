@@ -1,76 +1,63 @@
 package id.pribadi.keuanganv2.ui.home
 
-import androidx.compose.foundation.BorderStroke
+import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import id.pribadi.keuanganv2.domain.formatMoney
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import kotlin.math.roundToLong
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.EaseOut
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import id.pribadi.keuanganv2.ui.components.Entrance
-import id.pribadi.keuanganv2.ui.components.pressFade
-import id.pribadi.keuanganv2.ui.components.rememberReducedMotion
+import androidx.lifecycle.viewmodel.compose.viewModel
 import id.pribadi.keuanganv2.data.HomeUiState
 import id.pribadi.keuanganv2.data.TransactionType
-import id.pribadi.keuanganv2.data.local.dao.TransactionWithCategory
-import id.pribadi.keuanganv2.ui.components.CategoryIcon
 import id.pribadi.keuanganv2.ui.components.MonthSelector
-import id.pribadi.keuanganv2.ui.components.TransactionGroups
-import id.pribadi.keuanganv2.ui.home.DueSubscriptionsSection
+import id.pribadi.keuanganv2.ui.components.TransactionRow
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
-import id.pribadi.keuanganv2.util.formatDayGroupLabel
-import id.pribadi.keuanganv2.util.formatMonth
+import id.pribadi.keuanganv2.ui.theme.KeuanganV2Theme
 import id.pribadi.keuanganv2.util.formatRupiah
-import id.pribadi.keuanganv2.util.formatRupiahCompact
 import id.pribadi.keuanganv2.util.formatTodayLine
+import java.math.RoundingMode
+import java.text.NumberFormat
 import java.time.LocalTime
+import java.util.Locale
 
 @Composable
 fun HomeScreen(
@@ -78,470 +65,238 @@ fun HomeScreen(
     onOpenTransaction: (String) -> Unit,
     onPaySubscription: (String) -> Unit,
     onSeeAllHistory: () -> Unit = {},
+    onOpenWallets: () -> Unit = {},
 ) {
-    val viewModel: HomeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = HomeViewModel.Factory)
+    val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
     val state by viewModel.uiState.collectAsState()
-    val monthSelection by viewModel.monthSelection.collectAsState()
-    val reducedMotion = rememberReducedMotion()
+    val period by viewModel.monthSelection.collectAsState()
+    var hideBalance by rememberSaveable { mutableStateOf(false) }
 
-    var pullRefreshing by remember { mutableStateOf(false) }
-    LaunchedEffect(state.isLoading) {
-        if (!state.isLoading) pullRefreshing = false
-    }
-
-    PullToRefreshBox(
-        isRefreshing = pullRefreshing,
-        onRefresh = {
-            pullRefreshing = true
-            viewModel.retry()
-        },
+    LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            Entrance(index = 0, reducedMotion = reducedMotion) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = greeting(),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        letterSpacing = (-0.3).sp,
-                    )
-                    Text(
-                        text = formatTodayLine(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(greeting(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(formatTodayLine(), style = MaterialTheme.typography.bodyMedium, color = FinanceColors.Muted)
+            }
+        }
+        item { MonthSelector(period.first, period.second, viewModel::moveMonth) }
+        val error = state.error
+        if (error != null) {
+            item {
+                Text(error, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = viewModel::retry) { Text("Coba lagi") }
+            }
+        } else if (state.isLoading) {
+            item {
+                Box(Modifier.fillMaxWidth().height(152.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
                 }
             }
-
-            Entrance(index = 1, reducedMotion = reducedMotion) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "PERIODE PENCATATAN",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.4.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    MonthSelector(
-                        year = monthSelection.first,
-                        month = monthSelection.second,
-                        onMoveMonth = viewModel::moveMonth,
-                    )
+        } else {
+            item { BalanceCard(state, hideBalance) { hideBalance = !hideBalance } }
+            item { DashboardActions(onAddTransaction, onOpenWallets) }
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Transaksi terbaru", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    if (state.recent.isNotEmpty()) {
+                        TextButton(onClick = onSeeAllHistory) {
+                            Text("Lihat semua")
+                            Icon(
+                                Icons.AutoMirrored.Outlined.ArrowForward, null,
+                                Modifier.padding(start = 4.dp).size(16.dp),
+                            )
+                        }
+                    }
+                }
+                if (state.recent.isEmpty()) {
+                    Text("Belum ada transaksi untuk periode ini.", color = FinanceColors.Muted)
                 }
             }
-
-            state.error?.let { message ->
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    androidx.compose.material3.TextButton(onClick = viewModel::retry) {
-                        Text("Coba lagi")
+            if (state.recent.isNotEmpty()) {
+                item {
+                    Column {
+                        state.recent.take(4).forEachIndexed { index, item ->
+                            if (index > 0) HorizontalDivider(color = FinanceColors.Line)
+                            TransactionRow(item, hideBalance, onClick = { onOpenTransaction(item.transaction.id) })
+                        }
                     }
                 }
             }
-
-            when {
-                state.isLoading && state.recent.isEmpty() -> Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(color = FinanceColors.Accent)
-                }
-
-                else -> Entrance(index = 2, reducedMotion = reducedMotion) {
-                    SummaryCard(state, reducedMotion)
-                }
+            if (state.dueSoon.isNotEmpty()) {
+                item { DueSubscriptionsSection(state.dueSoon, onPaySubscription, hideAmounts = hideBalance) }
             }
-
-            if (!state.isLoading) {
-                Entrance(index = 3, reducedMotion = reducedMotion) {
-                    QuickActions(onAddTransaction)
-                }
+            if (!hideBalance) {
+                item { CashFlowSummary(state) }
             }
+        }
+    }
+}
 
-            if (!state.isLoading) {
-                Entrance(index = 4, reducedMotion = reducedMotion) {
-                    DueSubscriptionsSection(
-                        dueSoon = state.dueSoon,
-                        onPay = onPaySubscription,
+@Composable
+private fun BalanceCard(state: HomeUiState, hidden: Boolean, onToggle: () -> Unit) {
+    val amount = if (hidden) "Rp •••••••" else formatRupiah(state.totalBalance)
+    val previous = state.previousBalance
+    val change = if (previous == 0L || hidden) null else {
+        (state.totalBalance.toBigDecimal() - previous.toBigDecimal()).movePointRight(2)
+            .divide(previous.toBigDecimal().abs(), 1, RoundingMode.HALF_UP)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = FinanceColors.BalanceSurface,
+        contentColor = FinanceColors.BalanceInk,
+    ) {
+            Column(
+                Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Total saldo dompet",
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = FinanceColors.BalanceMuted,
+                )
+                IconButton(onClick = onToggle) {
+                    Icon(
+                        if (hidden) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                        if (hidden) "Tampilkan saldo" else "Sembunyikan saldo",
+                        tint = FinanceColors.BalanceInk,
                     )
                 }
             }
-
-            Entrance(index = 5, reducedMotion = reducedMotion) {
-                RecentSection(
-                    isLoading = state.isLoading,
-                    recent = state.recent,
-                    monthTitle = formatMonth(monthSelection.first, monthSelection.second),
-                    onAddTransaction = onAddTransaction,
-                    onOpenTransaction = onOpenTransaction,
-                    onSeeAll = onSeeAllHistory,
+            Text(amount, style = MaterialTheme.typography.displaySmall)
+            if (change != null) {
+                val prefix = if (change.signum() > 0) "+" else ""
+                val percent = NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")).format(change)
+                Text(
+                    "$prefix$percent% dari bulan lalu",
+                    modifier = Modifier.padding(top = 8.dp)
+                        .background(FinanceColors.BalanceChip, MaterialTheme.shapes.extraSmall)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = FinanceColors.Ink,
                 )
             }
-        }
-    }
-}
-
-/** Beranda hanya menampilkan segini transaksi; sisanya di layar Riwayat. */
-private const val HOME_RECENT_LIMIT = 8
-
-private fun greeting(): String {
-    val hour = LocalTime.now().hour
-    return when {
-        hour < 11 -> "Selamat pagi"
-        hour < 15 -> "Selamat siang"
-        hour < 18 -> "Selamat sore"
-        else -> "Selamat malam"
-    }
-}
-
-@Composable
-private fun SummaryCard(state: HomeUiState, reducedMotion: Boolean) {
-    // Angka berhitung naik saat data berubah; langsung tampil saat
-    // animasi dikurangi (aksesibilitas). Animasi Float; nilai akhir eksak.
-    val netAnim = remember { Animatable(0f) }
-    val incomeAnim = remember { Animatable(0f) }
-    val expenseAnim = remember { Animatable(0f) }
-    LaunchedEffect(state.netRupiah, state.incomeRupiah, state.expenseRupiah, reducedMotion) {
-        val spec = if (reducedMotion) snap<Float>() else tween<Float>(700, easing = EaseOut)
-        netAnim.animateTo(state.netRupiah.toFloat(), spec)
-        incomeAnim.animateTo(state.incomeRupiah.toFloat(), spec)
-        expenseAnim.animateTo(state.expenseRupiah.toFloat(), spec)
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(FinanceColors.Accent, RoundedCornerShape(20.dp))
-            .padding(22.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "SALDO",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.2.sp,
-                color = FinanceColors.OnAccentMuted,
-            )
-            Text(
-                text = "Uang masuk dikurangi uang keluar",
-                style = MaterialTheme.typography.bodyMedium,
-                color = FinanceColors.OnAccentMuted,
-            )
-        }
-        Text(
-            text = formatRupiah(netAnim.value.toLong()),
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-0.8).sp,
-            color = FinanceColors.OnAccent,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Metric("Masuk", incomeAnim.value.toLong(), FinanceColors.AccentDeep, Modifier.weight(1f))
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(38.dp)
-                    .background(FinanceColors.OnAccentLine),
-            )
-            Metric("Keluar", expenseAnim.value.toLong(), FinanceColors.ExpenseDark, Modifier.weight(1f))
-        }
-
-        state.budgetRupiah?.takeIf { it > 0 }?.let { budget ->
-            BudgetMeter(limitRupiah = budget, spentRupiah = state.expenseRupiah)
-        }
-
-        // Hutang/piutang dipisah dari saldo tunai: angka di atas adalah
-        // uang yang benar-benar dimiliki, kewajiban/klaim pinjaman hanya
-        // informasi di bawahnya agar tidak salah persepsi.
-        if (state.hutangSisaRupiah > 0 || state.piutangSisaRupiah > 0) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(FinanceColors.OnAccentLine, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                LoanInfoLine(
-                    label = "Hutang sisa",
-                    value = "−${formatRupiah(state.hutangSisaRupiah)}",
-                    valueColor = FinanceColors.OnAccent,
-                )
-                LoanInfoLine(
-                    label = "Piutang sisa",
-                    value = "+${formatRupiah(state.piutangSisaRupiah)}",
-                    valueColor = FinanceColors.OnAccent,
-                )
-                Text(
-                    text = "Di luar saldo tunai",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = FinanceColors.OnAccentMuted,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LoanInfoLine(label: String, value: String, valueColor: Color) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = FinanceColors.OnAccentMuted,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = valueColor,
-        )
-    }
-}
-
-/** Meter penggunaan anggaran di atas permukaan lime (tone on-accent gelap). */
-@Composable
-private fun BudgetMeter(limitRupiah: Long, spentRupiah: Long) {
-    val fraction = if (limitRupiah > 0) spentRupiah.toFloat() / limitRupiah else 0f
-    val over = spentRupiah > limitRupiah
-    val percentLabel = (fraction.coerceIn(0f, 1f) * 100).toInt()
-    val statusText = if (over) {
-        "${formatRupiah(spentRupiah - limitRupiah)} melebihi anggaran"
-    } else {
-        "Sisa ${formatRupiahCompact(kotlin.math.max(0, limitRupiah - spentRupiah))}"
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .background(FinanceColors.OnAccentLine, RoundedCornerShape(4.dp)),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                    .height(8.dp)
-                    .background(FinanceColors.OnAccent, RoundedCornerShape(4.dp)),
-            )
-        }
-        Text(
-            text = "Terpakai $percentLabel% dari ${formatRupiahCompact(limitRupiah)} · $statusText",
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = FinanceColors.OnAccentMuted,
-        )
-    }
-}
-
-@Composable
-private fun Metric(label: String, amount: Long, chipColor: Color, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(29.dp)
-                .background(chipColor, RoundedCornerShape(8.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (label == "Masuk") Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
-                contentDescription = null,
-                tint = FinanceColors.Ink,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = FinanceColors.OnAccentMuted,
-            )
-            Text(
-                text = formatRupiah(amount),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = FinanceColors.OnAccent,
-            )
-        }
-    }
-}
-
-@Composable
-private fun QuickActions(onAddTransaction: (String) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        QuickAction("Masuk", TransactionType.INCOME, FinanceColors.AccentSoft, FinanceColors.Accent, onAddTransaction, Modifier.weight(1f))
-        QuickAction("Keluar", TransactionType.EXPENSE, FinanceColors.NegativeSoft, FinanceColors.Negative, onAddTransaction, Modifier.weight(1f))
-    }
-}
-
-/**
- * Tombol aksi cepat gaya fintech: ikon dalam lingkaran, label di bawah.
- * Menyamai pola GoPay/OVO/Bibit untuk aksi utama.
- */
-@Composable
-private fun QuickAction(
-    label: String,
-    type: String,
-    chipColor: Color,
-    chipTint: Color,
-    onAddTransaction: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Column(
-        modifier = modifier
-            .pressFade(interactionSource, pressedAlpha = 0.5f)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-            ) { onAddTransaction(type) }
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .background(chipColor, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (type == TransactionType.INCOME) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
-                contentDescription = label,
-                tint = chipTint,
-                modifier = Modifier.size(26.dp),
-            )
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
-
-@Composable
-private fun RecentSection(
-    isLoading: Boolean,
-    recent: List<TransactionWithCategory>,
-    monthTitle: String,
-    onAddTransaction: (String) -> Unit,
-    onOpenTransaction: (String) -> Unit,
-    onSeeAll: () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
-                text = "Transaksi bulan ini",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                letterSpacing = (-0.2).sp,
-            )
-            Text(
-                text = "Kelompok per tanggal",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        if (isLoading && recent.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(color = FinanceColors.Accent)
-            }
-            return
-        }
-
-        if (recent.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
-                    .padding(22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = "Belum ada transaksi bulan ini",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = "Catat pemasukan atau pengeluaran pertamamu untuk $monthTitle.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                Button(
-                    onClick = { onAddTransaction(TransactionType.EXPENSE) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = FinanceColors.Accent,
-                        contentColor = FinanceColors.OnAccent,
-                    ),
-                    shape = RoundedCornerShape(12.dp),
+            if (state.wallets.isNotEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.size(6.dp))
-                    Text("Catat transaksi")
+                    Text(
+                        "Saldo dompet",
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        "${state.wallets.size} dompet",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = FinanceColors.BalanceMuted,
+                    )
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(state.wallets, key = { it.id }) { wallet ->
+                        Surface(
+                            shape = MaterialTheme.shapes.medium,
+                            color = FinanceColors.BalanceInk.copy(alpha = 0.09f),
+                        ) {
+                            Column(
+                                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    wallet.name,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = FinanceColors.BalanceMuted,
+                                    maxLines = 1,
+                                )
+                                Text(
+                                    if (hidden) "${wallet.currency} ••••••" else formatMoney(wallet.balance, wallet.currency),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = FinanceColors.BalanceInk,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
                 }
             }
-            return
         }
+    }
+}
 
-        // Beranda hanya menampilkan sebagian agar tidak panjang; riwayat
-        // penuh bulan ini dibuka dari tombol di bawah.
-        val limited = remember(recent) { recent.take(HOME_RECENT_LIMIT) }
-        TransactionGroups(
-            recent = limited,
-            onOpenTransaction = onOpenTransaction,
-        )
+@Composable
+private fun DashboardActions(onAdd: (String) -> Unit, onWallet: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        DashboardAction("Masuk", Icons.Outlined.Add, Modifier.weight(1f)) { onAdd(TransactionType.INCOME) }
+        DashboardAction("Keluar", Icons.Outlined.Remove, Modifier.weight(1f)) { onAdd(TransactionType.EXPENSE) }
+        DashboardAction("Transfer", Icons.Outlined.SwapHoriz, Modifier.weight(1f)) { onAdd(TransactionType.TRANSFER) }
+        DashboardAction("Dompet", Icons.Outlined.MoreHoriz, Modifier.weight(1f), onWallet)
+    }
+}
 
-        if (recent.size > HOME_RECENT_LIMIT) {
-            OutlinedButton(
-                onClick = onSeeAll,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-            ) {
-                Text(
-                    text = "Lihat semua transaksi (${recent.size})",
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+@Composable
+private fun DashboardAction(label: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    Surface(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.large, color = FinanceColors.SurfaceRaised) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Icon(icon, null, Modifier.size(23.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun CashFlowSummary(state: HomeUiState) {
+    val total = state.totalBalance.toBigInteger()
+    val netWorth = total - state.hutangSisaRupiah.toBigInteger() + state.piutangSisaRupiah.toBigInteger()
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Ringkasan keuangan", style = MaterialTheme.typography.titleMedium)
+            SummaryLine("Pemasukan", state.incomeRupiah)
+            SummaryLine("Pengeluaran", state.expenseRupiah)
+            state.budgetRupiah?.let { SummaryLine("Sisa anggaran", it - state.expenseRupiah) }
+            if (state.hutangSisaRupiah > 0 || state.piutangSisaRupiah > 0) {
+                SummaryLine("Sisa utang", state.hutangSisaRupiah)
+                SummaryLine("Sisa piutang", state.piutangSisaRupiah)
+                val today = java.time.LocalDate.now()
+                if (state.year == today.year && state.month == today.monthValue) {
+                    SummaryLine("Kekayaan bersih", netWorth.coerceIn(Long.MIN_VALUE.toBigInteger(), Long.MAX_VALUE.toBigInteger()).toLong())
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun SummaryLine(label: String, amount: Long) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, Modifier.weight(1f), color = FinanceColors.Muted)
+        Text(formatRupiah(amount), style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+private fun greeting(): String = when (LocalTime.now().hour) {
+    in 4..10 -> "Selamat pagi"
+    in 11..14 -> "Selamat siang"
+    in 15..18 -> "Selamat sore"
+    else -> "Selamat malam"
+}
+
+@Preview(name = "Terang", widthDp = 360, fontScale = 1.3f)
+@Preview(name = "Gelap", uiMode = Configuration.UI_MODE_NIGHT_YES, widthDp = 360)
+@Composable
+private fun BalancePreview() {
+    KeuanganV2Theme {
+        BalanceCard(HomeUiState(totalBalance = 9_500_000, previousBalance = 8_000_000), false) {}
     }
 }

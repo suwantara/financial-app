@@ -30,8 +30,8 @@ import id.pribadi.keuanganv2.data.local.entity.SubscriptionEntity
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.util.daysUntilDate
 import id.pribadi.keuanganv2.util.formatDateDisplay
-import id.pribadi.keuanganv2.util.formatRupiahCompact
-import id.pribadi.keuanganv2.util.formatRupiah
+import id.pribadi.keuanganv2.domain.formatMoney
+import id.pribadi.keuanganv2.domain.formatMoney
 
 /** Alasan jatuh tempo singkat: hari ini, besok, terlewat, atau tanggalnya. */
 private fun describeDueDate(isoDate: String): String {
@@ -53,14 +53,15 @@ fun DueSubscriptionsSection(
     dueSoon: List<SubscriptionEntity>,
     onPay: (String) -> Unit,
     modifier: Modifier = Modifier,
+    hideAmounts: Boolean = false,
 ) {
     if (dueSoon.isEmpty()) return
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(FinanceColors.LavenderSoft, RoundedCornerShape(20.dp))
-            .padding(15.dp),
+            .background(FinanceColors.WarningContainer, RoundedCornerShape(20.dp))
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
@@ -76,7 +77,7 @@ fun DueSubscriptionsSection(
                 Icon(
                     imageVector = Icons.Outlined.Schedule,
                     contentDescription = null,
-                    tint = FinanceColors.Lavender,
+                    tint = FinanceColors.OnWarningContainer,
                     modifier = Modifier.size(17.dp),
                 )
             }
@@ -103,7 +104,7 @@ fun DueSubscriptionsSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
-                    .border(1.dp, FinanceColors.LavenderLine, RoundedCornerShape(16.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                     .padding(horizontal = 11.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -113,7 +114,7 @@ fun DueSubscriptionsSection(
                     modifier = Modifier
                         .size(width = 3.dp, height = 34.dp)
                         .background(
-                            if (urgent) FinanceColors.Negative else FinanceColors.Lavender,
+                            if (urgent) FinanceColors.ExpenseMark else FinanceColors.Warning,
                             RoundedCornerShape(4.dp),
                         ),
                 )
@@ -129,7 +130,8 @@ fun DueSubscriptionsSection(
                         maxLines = 1,
                     )
                     Text(
-                        text = describeDueDate(subscription.nextDueDate) + " · " + formatRupiahCompact(subscription.amountRupiah),
+                        text = describeDueDate(subscription.nextDueDate) +
+                            if (hideAmounts) "" else " · " + formatMoney(subscription.amountRupiah, subscription.currencyCode),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (urgent) FontWeight.Bold else FontWeight.Normal,
                         color = if (urgent) FinanceColors.Negative else MaterialTheme.colorScheme.onSurfaceVariant,

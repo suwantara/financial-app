@@ -1,49 +1,68 @@
 package id.pribadi.keuanganv2.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.dp
 
-/**
- * Dark-only: app dibuka malam hari setelah belanja atau saat mengecek
- * tagihan, dan identitasnya jurnal keuangan pribadi (lihat docs/DESIGN.md).
- * Dynamic color dari sistem sengaja dimatikan supaya identitas tetap satu.
- */
-private val FinanceDarkColors = darkColorScheme(
-    primary = FinanceColors.Accent,
-    onPrimary = FinanceColors.OnAccent,
-    primaryContainer = FinanceColors.AccentSoft,
-    onPrimaryContainer = FinanceColors.Accent,
-    secondary = FinanceColors.Lavender,
-    onSecondary = FinanceColors.OnAccent,
-    secondaryContainer = FinanceColors.LavenderSoft,
-    onSecondaryContainer = FinanceColors.Lavender,
-    tertiary = FinanceColors.Negative,
-    onTertiary = FinanceColors.OnAccent,
-    tertiaryContainer = FinanceColors.NegativeSoft,
-    onTertiaryContainer = FinanceColors.Negative,
-    background = FinanceColors.Canvas,
-    onBackground = FinanceColors.Ink,
-    surface = FinanceColors.Surface,
-    onSurface = FinanceColors.Ink,
-    surfaceVariant = FinanceColors.SurfaceRaised,
-    onSurfaceVariant = FinanceColors.Muted,
-    surfaceContainer = FinanceColors.Surface,
-    surfaceContainerHigh = FinanceColors.SurfaceRaised,
-    surfaceContainerHighest = FinanceColors.SurfaceMuted,
-    outline = FinanceColors.Line,
-    outlineVariant = FinanceColors.Line,
-    error = FinanceColors.Negative,
-    onError = FinanceColors.OnAccent,
-    errorContainer = FinanceColors.NegativeSoft,
-    onErrorContainer = FinanceColors.Negative,
+private fun FinancePalette.toColorScheme(dark: Boolean) =
+    (if (dark) darkColorScheme() else lightColorScheme()).copy(
+        primary = Accent,
+        onPrimary = OnAccent,
+        primaryContainer = AccentSoft,
+        onPrimaryContainer = if (dark) Accent else Ink,
+        secondary = Lavender,
+        onSecondary = if (dark) OnAccent else Surface,
+        secondaryContainer = LavenderSoft,
+        onSecondaryContainer = Lavender,
+        tertiary = Income,
+        onTertiary = if (dark) OnAccent else Surface,
+        tertiaryContainer = IncomeContainer,
+        onTertiaryContainer = if (dark) Ink else Income,
+        background = Canvas,
+        onBackground = Ink,
+        surface = Surface,
+        onSurface = Ink,
+        surfaceVariant = SurfaceRaised,
+        onSurfaceVariant = Muted,
+        surfaceContainerLowest = Canvas,
+        surfaceContainerLow = Surface,
+        surfaceContainer = Surface,
+        surfaceContainerHigh = SurfaceRaised,
+        surfaceContainerHighest = SurfaceMuted,
+        surfaceTint = Accent,
+        outline = Line,
+        outlineVariant = Line,
+        error = Negative,
+        onError = OnNegative,
+        errorContainer = NegativeSoft,
+        onErrorContainer = OnNegativeSoft,
+    )
+
+private val LightScheme = LightPalette.toColorScheme(dark = false)
+private val DarkScheme = DarkPalette.toColorScheme(dark = true)
+
+private val FinanceShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(24.dp),
 )
 
 @Composable
-fun KeuanganV2Theme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = FinanceDarkColors,
-        typography = Typography,
-        content = content,
-    )
+fun KeuanganV2Theme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalFinancePalette provides if (darkTheme) DarkPalette else LightPalette) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkScheme else LightScheme,
+            typography = Typography,
+            shapes = FinanceShapes,
+            content = content,
+        )
+    }
 }

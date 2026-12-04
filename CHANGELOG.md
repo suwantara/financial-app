@@ -2,6 +2,17 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
 
+## [Unreleased]
+
+- Tambahkan saldo awal, penyesuaian saldo, dompet IDR/USD/SGD/EUR, dan transfer dengan biaya admin. Riwayat lama dimigrasikan ke dompet Riwayat IDR.
+- Terapkan tema terang/gelap, Inter dengan angka tabular, penyamaran saldo, empat tab, dan form transaksi cepat dengan kalkulator.
+- Tambahkan split, tag, transaksi berulang, anggaran kategori dengan rollover, target tabungan, serta pelunasan langganan dengan lampiran.
+- Pindai struk dan tiga halaman pertama PDF secara lokal, dengan konfirmasi sebelum menyimpan.
+- Enkripsi database dengan SQLCipher dan Android Keystore, pertahankan cadangan KFB, serta tambahkan ekspor CSV, Excel, dan PDF.
+- Perbarui tema ke putih, hitam, dan aksen hijau neon untuk mode terang dan gelap; tampilkan saldo setiap dompet di kartu total saldo dan tata ulang halaman Anggaran & Tagihan dengan tombol aksi yang jelas.
+- Ambil kurs referensi USD, SGD, dan EUR secara otomatis saat online serta harian; simpan riwayat lokal terenkripsi dan pertahankan koreksi manual sampai pengguna beralih kembali ke kurs otomatis.
+- Tambahkan switch mode terang/gelap di Pengaturan; tema mengikuti sistem sampai pengguna memilih mode tersimpan.
+
 ## [0.14.0] - 2026-12-01
 
 ### Added

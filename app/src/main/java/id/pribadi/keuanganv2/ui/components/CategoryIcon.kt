@@ -62,8 +62,8 @@ fun CategoryIcon(
     size: Dp = 44.dp,
 ) {
     val income = type == "income"
-    val background = if (income) FinanceColors.AccentSoft else FinanceColors.NegativeSoft
-    val foreground = if (income) FinanceColors.Accent else FinanceColors.Negative
+    val background = if (income) FinanceColors.IncomeContainer else FinanceColors.NegativeSoft
+    val foreground = if (income) FinanceColors.Income else FinanceColors.Negative
     val icon = categoryIcons[categoryId]
 
     Box(

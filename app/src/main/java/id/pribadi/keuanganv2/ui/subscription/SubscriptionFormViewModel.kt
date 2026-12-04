@@ -7,6 +7,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import id.pribadi.keuanganv2.KeuanganApplication
 import id.pribadi.keuanganv2.data.SubscriptionInput
+import id.pribadi.keuanganv2.domain.inputMoney
+import id.pribadi.keuanganv2.domain.parseMinorUnits
 import id.pribadi.keuanganv2.data.SubscriptionRepository
 import id.pribadi.keuanganv2.data.local.entity.CategoryEntity
 import id.pribadi.keuanganv2.data.local.entity.SubscriptionEntity
@@ -30,6 +32,8 @@ data class SubscriptionFormUiState(
     val name: String = "",
     val amount: String = "",
     val cycle: String = "monthly",
+    val paymentUrl: String = "",
+    val currency: String = "IDR",
     val categoryId: String = "",
     val nextDueDate: String = formatDateTyping(todayIsoDate()),
     val loadedNextDueDate: String? = null,
@@ -60,8 +64,10 @@ class SubscriptionFormViewModel(
                 _uiState.value = _uiState.value.copy(
                     isEditing = true,
                     name = subscription.name,
-                    amount = formatAmountInput(subscription.amountRupiah.toString()),
+                    amount = if (subscription.currencyCode == "IDR") formatAmountInput(subscription.amountRupiah.toString()) else inputMoney(subscription.amountRupiah, subscription.currencyCode),
                     cycle = subscription.cycle,
+                    paymentUrl = subscription.paymentUrl.orEmpty(),
+                    currency = subscription.currencyCode,
                     categoryId = subscription.categoryId,
                     nextDueDate = formatDateTyping(subscription.nextDueDate),
                     loadedNextDueDate = subscription.nextDueDate,
@@ -75,8 +81,14 @@ class SubscriptionFormViewModel(
         _uiState.value = _uiState.value.copy(name = value, error = null)
     }
 
+    fun onCurrencyChange(currency: String) {
+        if (currency != _uiState.value.currency) {
+            _uiState.value = _uiState.value.copy(currency = currency, amount = "", error = null)
+        }
+    }
+
     fun onAmountChange(value: String) {
-        _uiState.value = _uiState.value.copy(amount = formatAmountInput(value), error = null)
+        _uiState.value = _uiState.value.copy(amount = if (_uiState.value.currency == "IDR") formatAmountInput(value) else value.take(24), error = null)
     }
 
     fun onCycleChange(cycle: String) {
@@ -91,13 +103,17 @@ class SubscriptionFormViewModel(
         _uiState.value = _uiState.value.copy(nextDueDate = formatDateTyping(value), error = null)
     }
 
+    fun onPaymentUrlChange(value: String) {
+        _uiState.value = _uiState.value.copy(paymentUrl = value, error = null)
+    }
+
     fun onNoteChange(value: String) {
         _uiState.value = _uiState.value.copy(note = value, error = null)
     }
 
     fun save() {
         val state = _uiState.value
-        val amount = parseRupiahInput(state.amount)
+        val amount = parseMinorUnits(state.amount, state.currency)?.takeIf { it > 0 }
         if (amount == null) {
             _uiState.value = state.copy(error = "Masukkan nominal rupiah yang lebih besar dari nol.")
             return
@@ -127,6 +143,8 @@ class SubscriptionFormViewModel(
                     amountRupiah = amount,
                     categoryId = categoryId,
                     cycle = state.cycle,
+                    paymentUrl = state.paymentUrl,
+                    currency = state.currency,
                     nextDueDate = dueDate,
                     note = state.note.trim().ifEmpty { null },
                 ),

@@ -39,32 +39,25 @@ private val MONTH_LABELS = listOf(
     "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
 )
 
-/** Ramp warna level 1..4, dari zaitun gelap ke limau terang (palet aplikasi). */
-private val LEVEL_COLORS = listOf(
-    FinanceColors.AccentSoft, // 1
-    FinanceColors.AccentDeep, // 2
-    FinanceColors.IncomeDark, // 3
-    FinanceColors.Accent,     // 4
-)
-
 /**
  * Tingkat intensitas 0..4 dari proporsi nominal terhadap puncak tahun.
  * Fungsi murni agar mudah diuji: <=0 selalu 0, lalu ambang 25/50/75%.
  */
 internal fun heatmapLevel(amountRupiah: Long, maxRupiah: Long): Int {
     if (amountRupiah <= 0L || maxRupiah <= 0L) return 0
-    val ratio = amountRupiah.toDouble() / maxRupiah.toDouble()
+    val scaled = amountRupiah.toBigInteger() * 4.toBigInteger()
+    val max = maxRupiah.toBigInteger()
     return when {
-        ratio >= 0.75 -> 4
-        ratio >= 0.50 -> 3
-        ratio >= 0.25 -> 2
+        scaled >= max * 3.toBigInteger() -> 4
+        scaled >= max * 2.toBigInteger() -> 3
+        scaled >= max -> 2
         else -> 1
     }
 }
 
 /**
  * Heatmap pengeluaran setahun, gaya grid kontribusi: 12 baris bulan x 31
- * kolom tanggal. Sel kosong netral; intensitas limau naik mengikuti nominal
+ * kolom tanggal. Sel kosong netral; intensitas warna naik mengikuti nominal
  * hari itu dibanding hari terbesar setahun. Ketuk sel untuk membaca nominal.
  */
 @Composable
@@ -73,6 +66,15 @@ fun YearHeatmap(
     year: Int,
     modifier: Modifier = Modifier,
 ) {
+    val emptyCellColor = FinanceColors.SurfaceRaised
+    val selectionColor = FinanceColors.Lavender
+    val labelColor = FinanceColors.Ink
+    val levelColors = listOf(
+        FinanceColors.AccentSoft,
+        FinanceColors.AccentDeep,
+        FinanceColors.TransferMark,
+        FinanceColors.Accent,
+    )
     val max = expenses.values.maxOrNull() ?: 0L
 
     if (max <= 0L) {
@@ -160,7 +162,7 @@ fun YearHeatmap(
                             max,
                         )
                         drawRoundRect(
-                            color = if (level == 0) FinanceColors.SurfaceRaised else LEVEL_COLORS[level - 1],
+                            color = if (level == 0) emptyCellColor else levelColors[level - 1],
                             topLeft = Offset(
                                 labelPx + (day - 1) * (cellPx + gapPx),
                                 monthIndex * (cellPx + gapPx),
@@ -174,7 +176,7 @@ fun YearHeatmap(
                 // Hari ini: garis tepi lavender tipis.
                 if (today.year == year) {
                     drawRoundRect(
-                        color = FinanceColors.Lavender,
+                        color = selectionColor,
                         topLeft = Offset(
                             labelPx + (today.dayOfMonth - 1) * (cellPx + gapPx),
                             (today.monthValue - 1) * (cellPx + gapPx),
@@ -188,7 +190,7 @@ fun YearHeatmap(
                 // Hari terpilih: garis tepi terang.
                 selected?.let { date ->
                     drawRoundRect(
-                        color = FinanceColors.Ink,
+                        color = labelColor,
                         topLeft = Offset(
                             labelPx + (date.dayOfMonth - 1) * (cellPx + gapPx),
                             (date.monthValue - 1) * (cellPx + gapPx),
@@ -210,7 +212,7 @@ fun YearHeatmap(
                     style = labelStyle,
                     modifier = Modifier.padding(end = 2.dp),
                 )
-                (listOf(FinanceColors.SurfaceRaised) + LEVEL_COLORS).forEach { color ->
+                (listOf(emptyCellColor) + levelColors).forEach { color ->
                     Canvas(modifier = Modifier.size(9.dp)) {
                         drawRoundRect(
                             color = color,

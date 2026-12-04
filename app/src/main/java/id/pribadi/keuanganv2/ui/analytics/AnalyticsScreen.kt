@@ -1,6 +1,19 @@
 package id.pribadi.keuanganv2.ui.analytics
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import java.math.RoundingMode
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,13 +57,14 @@ import id.pribadi.keuanganv2.ui.components.MonthSelector
 import id.pribadi.keuanganv2.ui.components.ShareBar
 import id.pribadi.keuanganv2.ui.components.YearHeatmap
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
+import id.pribadi.keuanganv2.ui.components.WalletBalanceChart
 import id.pribadi.keuanganv2.util.formatMonth
 import id.pribadi.keuanganv2.util.formatRupiah
 import id.pribadi.keuanganv2.util.formatRupiahCompact
 import id.pribadi.keuanganv2.util.percentChange
 
 @Composable
-fun AnalyticsScreen(viewModel: AnalyticsViewModel) {
+fun AnalyticsScreen(viewModel: AnalyticsViewModel, onOpenSettings: () -> Unit = {}) {
     val state by viewModel.uiState.collectAsState()
     val monthSelection by viewModel.monthSelection.collectAsState()
 
@@ -58,16 +72,15 @@ fun AnalyticsScreen(viewModel: AnalyticsViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            text = "Lihat ke mana arus uangmu bergerak.",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-            letterSpacing = (-0.3).sp,
-        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Analitik", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            IconButton(onClick = onOpenSettings) {
+                Icon(Icons.Outlined.Settings, contentDescription = "Pengaturan")
+            }
+        }
 
         MonthSelector(
             year = monthSelection.first,
@@ -100,19 +113,37 @@ fun AnalyticsScreen(viewModel: AnalyticsViewModel) {
             return
         }
 
-        NetCard(state)
+        ChartCard(title = "Pengeluaran per kategori", period = null) {
+            CategoryBreakdown(shares = state.categoryShares)
+        }
 
-        ChartCard(title = "PENGELUARAN HARIAN", period = formatMonth(state.year, state.month)) {
+        ChartCard(title = "Pengeluaran harian", period = formatMonth(state.year, state.month)) {
             DailyBarsChart(expenses = state.dailyExpenses, year = state.year, month = state.month)
         }
 
-        ChartCard(title = "RITME SETAHUN", period = state.year.toString()) {
-            YearHeatmap(expenses = state.yearlyExpenses, year = state.year)
+        NetCard(state)
+
+        if (state.walletTrend.isNotEmpty()) {
+            ChartCard(title = "Saldo dompet enam bulan", period = null) {
+                WalletBalanceChart(state.walletTrend)
+            }
         }
 
-        ChartCard(title = "PENGELUARAN PER KATEGORI", period = null) {
-            CategoryBreakdown(shares = state.categoryShares)
+        ChartCard(title = "Ritme setahun", period = state.year.toString()) {
+            YearHeatmap(expenses = state.yearlyExpenses, year = state.year)
         }
+        listOf("Pengeluaran per tag" to state.tags, "Pengeluaran per merchant" to state.merchants)
+            .filter { it.second.isNotEmpty() }
+            .forEach { (label, rows) ->
+                ChartCard(title = label, period = null) {
+                    rows.take(8).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(row.label, Modifier.weight(1f))
+                            Text(formatRupiah(row.amount), style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
     }
 }
 
@@ -342,114 +373,74 @@ private fun ChartCard(
 
 @Composable
 private fun CategoryBreakdown(shares: List<CategoryShare>) {
-    val total = shares.sumOf { it.totalRupiah }
-
-    if (total <= 0L) {
-        Text(
-            text = "Belum ada pengeluaran per kategori bulan ini. Catat transaksi untuk melihat rinciannya.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Start,
-        )
+    val positive = shares.filter { it.totalRupiah > 0 }
+    val total = positive.sumOf { it.totalRupiah.toBigDecimal() }
+    if (total.signum() == 0) {
+        Text("Belum ada pengeluaran pada periode ini.", color = FinanceColors.Muted)
         return
     }
 
-    val visible = shares.take(8)
-    val rest = shares.drop(8)
-
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        visible.forEach { share ->
-            val fraction = share.totalRupiah.toFloat() / total.toFloat()
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    CategoryIcon(
-                        categoryId = share.categoryId,
-                        categoryName = share.categoryName,
-                        type = TransactionType.EXPENSE,
-                        size = 36.dp,
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val remaining = positive.drop(5)
+    val segments = positive.take(5).map { it.categoryName to it.totalRupiah.toBigDecimal() } +
+        if (remaining.isEmpty()) emptyList() else listOf("Lainnya" to remaining.sumOf { it.totalRupiah.toBigDecimal() })
+    val colors = FinanceColors.SpendingChart
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(
+            modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 224.dp)
+                .fillMaxWidth().aspectRatio(1f),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val stroke = 18.dp.toPx()
+                val diameter = size.minDimension - stroke
+                var startAngle = -90f
+                segments.forEachIndexed { index, (_, amount) ->
+                    val sweep = amount.multiply(360.toBigDecimal()).divide(total, 7, RoundingMode.HALF_UP).toFloat()
+                    val gap = if (segments.size == 1) 0f else minOf(4f, sweep * 0.25f)
+                    drawArc(
+                        color = colors[index], startAngle = startAngle + gap / 2, sweepAngle = sweep - gap,
+                        useCenter = false, topLeft = Offset(stroke / 2, stroke / 2),
+                        size = Size(diameter, diameter), style = Stroke(stroke),
                     )
-                    Text(
-                        text = share.categoryName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = formatRupiah(share.totalRupiah),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    startAngle += sweep
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    ShareBar(
-                        fraction = fraction,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = "${Math.round(fraction * 100)}%",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(end = 4.dp),
-                    )
+            }
+            Column(
+                Modifier.fillMaxWidth(0.72f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                val formatted = formatRupiah(total.longValueExact())
+                Text(
+                    formatted, textAlign = TextAlign.Center,
+                    style = if (formatted.length > 16) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text("Total pengeluaran", style = MaterialTheme.typography.labelSmall, color = FinanceColors.Muted, textAlign = TextAlign.Center)
+            }
+        }
+        segments.forEachIndexed { index, (label, amount) ->
+            val percent = amount.movePointRight(2).divide(total, 0, RoundingMode.HALF_UP)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(8.dp).background(colors[index], CircleShape))
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text("$percent%", style = MaterialTheme.typography.labelMedium)
+                Text(formatRupiah(amount.longValueExact()), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        if (remaining.isNotEmpty()) {
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(if (expanded) "Tutup kategori lainnya" else "Rinci kategori lainnya")
+            }
+            if (expanded) {
+                remaining.forEach { share ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(share.categoryName, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text(formatRupiah(share.totalRupiah), style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
         }
-
-        if (rest.isNotEmpty()) {
-            val restTotal = rest.sumOf { it.totalRupiah }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Spacer(modifier = Modifier.size(36.dp))
-                    Text(
-                        text = "Lainnya (${rest.size} kategori)",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = formatRupiah(restTotal),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    ShareBar(fraction = restTotal.toFloat() / total.toFloat(), modifier = Modifier.weight(1f))
-                    Text(
-                        text = "${Math.round(restTotal.toFloat() / total.toFloat() * 100)}%",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(end = 4.dp),
-                    )
-                }
-            }
-        }
-
-        Text(
-            text = "Total pengeluaran ${formatRupiahCompact(total)} bulan ini.",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }

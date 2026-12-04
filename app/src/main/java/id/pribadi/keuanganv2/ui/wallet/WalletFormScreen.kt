@@ -23,6 +23,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilterChip
+import id.pribadi.keuanganv2.domain.walletCurrencies
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -70,6 +72,7 @@ fun WalletFormScreen(
     viewModel: WalletFormViewModel,
 ) {
     val state by viewModel.uiState.collectAsState()
+    val needsAccountDetails = state.type != WalletAccountType.CASH && state.type != WalletAccountType.INVESTMENT
 
     Column(
         modifier = Modifier
@@ -117,6 +120,14 @@ fun WalletFormScreen(
                     modifier = Modifier.weight(1f),
                 ) { viewModel.onTypeChange(WalletAccountType.CARD) }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TypeSegment("Tunai", state.type == WalletAccountType.CASH, Modifier.weight(1f)) {
+                    viewModel.onTypeChange(WalletAccountType.CASH)
+                }
+                TypeSegment("Investasi", state.type == WalletAccountType.INVESTMENT, Modifier.weight(1f)) {
+                    viewModel.onTypeChange(WalletAccountType.INVESTMENT)
+                }
+            }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,7 +153,7 @@ fun WalletFormScreen(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (state.type != WalletAccountType.CARD) {
+            if (needsAccountDetails && state.type != WalletAccountType.CARD) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -191,7 +202,7 @@ fun WalletFormScreen(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (needsAccountDetails) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = when (state.type) {
                     WalletAccountType.CARD -> "Nomor kartu"
@@ -257,7 +268,7 @@ fun WalletFormScreen(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (needsAccountDetails) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "Nama pemilik rekening",
                 style = MaterialTheme.typography.titleSmall,
@@ -275,6 +286,39 @@ fun WalletFormScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+
+        Text("Mata uang dompet", style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            walletCurrencies.forEach { currency ->
+                FilterChip(
+                    selected = state.currency == currency,
+                    onClick = { viewModel.selectCurrency(currency) },
+                    enabled = !state.isEditing || state.currency == currency,
+                    label = { Text(currency) },
+                )
+            }
+        }
+        if (state.currency != "IDR") {
+            OutlinedTextField(
+                value = state.rate,
+                onValueChange = viewModel::onRateChange,
+                label = { Text("Kurs IDR per ${state.currency}") },
+                supportingText = {
+                    Text("Dipakai untuk semua dompet ${state.currency}. Koreksi manual tetap aktif sampai diganti ke kurs otomatis.")
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+        }
+        OutlinedTextField(
+            value = state.initialBalance,
+            onValueChange = viewModel::onInitialBalanceChange,
+            label = { Text("Saldo awal (${state.currency})") },
+            keyboardOptions = KeyboardOptions(keyboardType = if (state.currency == "IDR") KeyboardType.Number else KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(

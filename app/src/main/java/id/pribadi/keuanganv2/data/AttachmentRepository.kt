@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import androidx.room.withTransaction
 import id.pribadi.keuanganv2.data.local.FinanceDatabase
 import id.pribadi.keuanganv2.data.local.entity.AttachmentEntity
 import id.pribadi.keuanganv2.util.createId
@@ -34,94 +33,79 @@ class AttachmentRepository(
         attachmentDao.getByTransaction(transactionId)
 
     fun fileFor(attachment: AttachmentEntity): File =
-        File(File(attachmentDir, attachment.transactionId), attachment.fileName)
+        File(attachmentDir, attachment.relativePath)
 
-    /**
-     * Menyalin foto dari picker ke ruang privat: resize + kompres JPEG.
-     * Mengembalikan true bila berhasil disimpan lengkap dengan barisnya.
-     */
-    suspend fun addFromUri(transactionId: String, sourceUri: String): Boolean =
+    /** Salin lampiran sebelum perubahan database. Pemanggil memasukkan baris dalam transaksi Room. */
+    suspend fun prepareFromUri(transactionId: String, sourceUri: String, isPdf: Boolean): AttachmentEntity =
         withContext(Dispatchers.IO) {
+            val resolver = context.contentResolver
+            val uri = Uri.parse(sourceUri)
+            require(uri.scheme == "content") { "Sumber lampiran tidak didukung." }
+            val attachmentId = createId("attachment")
+            val fileName = attachmentId + if (isPdf) ".pdf" else ".jpg"
+            val relativePath = "$transactionId/$fileName"
+            val target = File(attachmentDir, relativePath)
+            target.parentFile?.mkdirs()
             try {
-                val resolver = context.contentResolver
-                val uri = Uri.parse(sourceUri)
-
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                resolver.openInputStream(uri)?.use {
-                    BitmapFactory.decodeStream(it, null, bounds)
-                } ?: return@withContext false
-                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext false
-
-                var sampleSize = 1
-                while (maxOf(bounds.outWidth, bounds.outHeight) / sampleSize > MAX_DIMENSION) {
-                    sampleSize *= 2
+                if (isPdf) {
+                    resolver.openInputStream(uri)?.use { input ->
+                        target.outputStream().use { output ->
+                            val buffer = ByteArray(8192)
+                            var bytes = 0L
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                bytes += count
+                                require(bytes <= MAX_PDF_SIZE) { "Ukuran PDF melebihi 25 MB." }
+                                output.write(buffer, 0, count)
+                            }
+                        }
+                    } ?: error("PDF tidak dapat dibaca.")
+                    require(target.length() > 0) { "PDF kosong." }
+                } else {
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    resolver.openInputStream(uri)?.use {
+                        BitmapFactory.decodeStream(it, null, bounds)
+                    }
+                    require(bounds.outWidth > 0 && bounds.outHeight > 0) { "Gambar tidak dapat dibaca." }
+                    var sampleSize = 1
+                    while (maxOf(bounds.outWidth, bounds.outHeight) / sampleSize > MAX_DIMENSION) sampleSize *= 2
+                    val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                    val bitmap = resolver.openInputStream(uri)?.use {
+                        BitmapFactory.decodeStream(it, null, options)
+                    } ?: error("Gambar tidak dapat dibaca.")
+                    try {
+                        target.outputStream().use {
+                            check(bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it))
+                        }
+                    } finally {
+                        bitmap.recycle()
+                    }
                 }
-                val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-                val bitmap = resolver.openInputStream(uri)?.use {
-                    BitmapFactory.decodeStream(it, null, options)
-                } ?: return@withContext false
-
-                val directory = File(attachmentDir, transactionId).apply { mkdirs() }
-                val attachmentId = createId("attachment")
-                val target = File(directory, "$attachmentId.jpg")
-                target.outputStream().use { output ->
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, output)
-                }
-                bitmap.recycle()
-
-                attachmentDao.insert(
-                    AttachmentEntity(
-                        id = attachmentId,
-                        transactionId = transactionId,
-                        fileName = "$attachmentId.jpg",
-                        relativePath = "$transactionId/$attachmentId.jpg",
-                        mimeType = "image/jpeg",
-                        sizeBytes = target.length(),
-                        createdAt = nowIso(),
-                    ),
+                AttachmentEntity(
+                    id = attachmentId,
+                    transactionId = transactionId,
+                    fileName = fileName,
+                    relativePath = relativePath,
+                    mimeType = if (isPdf) "application/pdf" else "image/jpeg",
+                    sizeBytes = target.length(),
+                    createdAt = nowIso(),
                 )
-                true
-            } catch (_: Exception) {
-                false
+            } catch (error: Exception) {
+                target.delete()
+                throw error
             }
         }
 
-    /** Hapus satu lampiran (baris + file); dipakai saat edit. */
-    suspend fun deleteAttachment(id: String) {
-        val attachment = attachmentDao.getById(id) ?: return
-        attachmentDao.deleteById(id)
-        fileFor(attachment).delete()
-    }
+    suspend fun savePrepared(attachment: AttachmentEntity) = attachmentDao.insert(attachment)
 
-    /**
-     * Bersih-bersih saat transaksi dihapus: file dihapus dulu, barisnya
-     * mengikuti (cascade juga menangani baris).
-     */
-    suspend fun deleteForTransaction(transactionId: String) {
-        attachmentDao.getByTransaction(transactionId).forEach { attachment ->
-            fileFor(attachment).delete()
-        }
-        attachmentDao.deleteForTransaction(transactionId)
-        File(attachmentDir, transactionId).delete()
-    }
-
-    suspend fun deleteAllForTransactions(transactionIds: List<String>) {
-        transactionIds.forEach { deleteForTransaction(it) }
-    }
-
-    /** Hapus transaksi + foto-fotonya dalam satu transaksi database + file. */
-    suspend fun deleteTransactionWithPhotos(
-        transactionId: String,
-        deleteTransaction: suspend () -> Unit,
-    ) {
-        database.withTransaction {
-            deleteForTransaction(transactionId)
-            deleteTransaction()
-        }
+    suspend fun discardFiles(attachments: List<AttachmentEntity>) = withContext(Dispatchers.IO) {
+        attachments.forEach { fileFor(it).delete() }
     }
 
     companion object {
         private const val ATTACHMENT_DIRECTORY = "attachments"
+        private const val MAX_PDF_SIZE = 25L * 1024 * 1024
         const val MAX_DIMENSION = 1600
         const val JPEG_QUALITY = 78
     }

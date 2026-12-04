@@ -2,12 +2,15 @@ package id.pribadi.keuanganv2.data
 
 import androidx.room.withTransaction
 import id.pribadi.keuanganv2.data.local.FinanceDatabase
+import id.pribadi.keuanganv2.data.local.entity.HISTORY_WALLET_ID
 import id.pribadi.keuanganv2.data.local.entity.SubscriptionEntity
 import id.pribadi.keuanganv2.data.local.entity.TransactionEntity
 import id.pribadi.keuanganv2.util.createId
 import id.pribadi.keuanganv2.util.nowIso
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
+import java.net.URI
+import id.pribadi.keuanganv2.domain.walletCurrencies
 
 /** Input langganan; siklus 'monthly' | 'yearly'. */
 data class SubscriptionInput(
@@ -17,6 +20,8 @@ data class SubscriptionInput(
     val cycle: String,
     val nextDueDate: String,
     val note: String?,
+    val paymentUrl: String? = null,
+    val currency: String = "IDR",
 )
 
 /** Alur Bayar gagal dengan alasan yang bisa ditampilkan ke pengguna. */
@@ -41,12 +46,16 @@ class SubscriptionRepository(private val database: FinanceDatabase) {
         input: SubscriptionInput,
     ): String? {
         if (input.name.isBlank()) return "Nama langganan wajib diisi."
-        if (input.amountRupiah <= 0) return "Masukkan nominal rupiah yang lebih besar dari nol."
+        if (input.amountRupiah <= 0) return "Masukkan nominal yang lebih besar dari nol."
+        if (input.currency !in walletCurrencies) return "Mata uang tidak didukung."
         val category = categoryDao.getById(input.categoryId)
             ?: return "Kategori tidak ditemukan."
         if (category.type != TransactionType.EXPENSE) {
             return "Langganan harus memakai kategori pengeluaran."
         }
+        val paymentUrl = input.paymentUrl?.trim()?.takeIf { it.isNotEmpty() }
+        if (paymentUrl != null && !isValidPaymentUrl(paymentUrl)) return "Masukkan tautan HTTPS atau tautan aplikasi yang valid."
+        if (input.cycle !in subscriptionCycles.keys) return "Pilih siklus tagihan yang valid."
         val timestamp = nowIso()
         val existing = id?.let { subscriptionDao.getById(it) }
         if (existing != null) {
@@ -56,6 +65,8 @@ class SubscriptionRepository(private val database: FinanceDatabase) {
                     amountRupiah = input.amountRupiah,
                     categoryId = input.categoryId,
                     cycle = input.cycle,
+                    paymentUrl = paymentUrl,
+                    currencyCode = input.currency,
                     nextDueDate = input.nextDueDate,
                     note = input.note?.trim()?.ifEmpty { null },
                     updatedAt = timestamp,
@@ -69,6 +80,8 @@ class SubscriptionRepository(private val database: FinanceDatabase) {
                     amountRupiah = input.amountRupiah,
                     categoryId = input.categoryId,
                     cycle = input.cycle,
+                    paymentUrl = paymentUrl,
+                    currencyCode = input.currency,
                     nextDueDate = input.nextDueDate,
                     note = input.note?.trim()?.ifEmpty { null },
                     isActive = true,
@@ -91,17 +104,18 @@ class SubscriptionRepository(private val database: FinanceDatabase) {
      */
     suspend fun recordSubscriptionPayment(
         subscriptionId: String,
-        amountRupiah: Long,
+        amount: Long,
         paidAt: String,
         billingDueDate: String,
         title: String,
         categoryId: String,
         note: String?,
+        walletId: String = HISTORY_WALLET_ID,
+        transactionId: String = createId("transaction"),
     ): String {
-        if (amountRupiah <= 0) {
+        if (amount <= 0) {
             throw SubscriptionPaymentException("Nominal pembayaran harus berupa angka positif.")
         }
-        val transactionId = createId("transaction")
         val timestamp = nowIso()
         try {
             database.withTransaction {
@@ -122,16 +136,20 @@ class SubscriptionRepository(private val database: FinanceDatabase) {
                     )
                 }
 
+                val ledger = database.walletAccountDao().ledgerAmounts(walletId, amount)
                 transactionDao.insert(
                     TransactionEntity(
                         id = transactionId,
                         type = TransactionType.EXPENSE,
-                        amountRupiah = amountRupiah,
+                        amountRupiah = ledger.amountRupiah,
+                        walletAmount = amount,
+                        exchangeRate = ledger.exchangeRate,
                         title = title.trim(),
                         categoryId = subscription.categoryId,
                         occurredAt = paidAt,
                         note = note?.trim()?.ifEmpty { null },
                         subscriptionId = subscriptionId,
+                        walletId = walletId,
                         subscriptionDueDate = billingDueDate,
                         createdAt = timestamp,
                         updatedAt = timestamp,
@@ -159,8 +177,36 @@ class SubscriptionRepository(private val database: FinanceDatabase) {
         /** Geser tanggal tagihan; java.time menjepit otomatis (31 Jan + 1 bulan = 28/29 Feb). */
         fun advanceDueDate(currentDueDate: String, cycle: String): String {
             val date = LocalDate.parse(currentDueDate)
-            val next = if (cycle == "yearly") date.plusYears(1) else date.plusMonths(1)
+            val next = when (cycle) {
+                "weekly" -> date.plusWeeks(1)
+                "quarterly" -> date.plusMonths(3)
+                "yearly" -> date.plusYears(1)
+                else -> date.plusMonths(1)
+            }
             return next.toString()
         }
     }
 }
+
+
+internal val subscriptionCycles = linkedMapOf(
+    "weekly" to "Mingguan",
+    "monthly" to "Bulanan",
+    "quarterly" to "Kuartalan",
+    "yearly" to "Tahunan",
+)
+
+internal fun annualOccurrences(cycle: String): Int = when (cycle) {
+    "weekly" -> 52
+    "quarterly" -> 4
+    "yearly" -> 1
+    else -> 12
+}
+
+internal fun isValidPaymentUrl(value: String): Boolean = runCatching {
+    val uri = URI(value)
+    val scheme = uri.scheme?.lowercase() ?: return false
+    val restricted = setOf("http", "file", "content", "intent", "javascript", "data", "android.resource", "kendali")
+    if (scheme == "https") !uri.host.isNullOrBlank() && uri.userInfo == null
+    else scheme !in restricted && !uri.rawAuthority.isNullOrBlank() && uri.userInfo == null
+}.getOrDefault(false)

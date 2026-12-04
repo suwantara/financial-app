@@ -1,6 +1,7 @@
 package id.pribadi.keuanganv2.ui.subscription
 
 import androidx.compose.foundation.background
+import id.pribadi.keuanganv2.data.subscriptionCycles
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilterChip
+import id.pribadi.keuanganv2.domain.walletCurrencies
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -90,6 +93,11 @@ fun SubscriptionFormScreen(
             )
         }
 
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            walletCurrencies.forEach { code ->
+                FilterChip(state.currency == code, { viewModel.onCurrencyChange(code) }, label = { Text(code) })
+            }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "Nominal per pembayaran",
@@ -100,7 +108,7 @@ fun SubscriptionFormScreen(
             val (amountField, onAmountFieldChange) = rememberMaskedField(
                 value = state.amount,
                 onValueChange = viewModel::onAmountChange,
-                mask = { formatAmountInput(it) },
+                mask = { if (state.currency == "IDR") formatAmountInput(it) else it },
             )
             Row(
                 modifier = Modifier
@@ -112,7 +120,7 @@ fun SubscriptionFormScreen(
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Rp",
+                    text = state.currency,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = FinanceColors.Accent,
@@ -125,7 +133,7 @@ fun SubscriptionFormScreen(
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface,
                     ),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(keyboardType = if (state.currency == "IDR") KeyboardType.Number else KeyboardType.Decimal),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -138,17 +146,14 @@ fun SubscriptionFormScreen(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CycleButton(
-                    label = "Bulanan",
-                    selected = state.cycle == "monthly",
-                    modifier = Modifier.weight(1f),
-                ) { viewModel.onCycleChange("monthly") }
-                CycleButton(
-                    label = "Tahunan",
-                    selected = state.cycle == "yearly",
-                    modifier = Modifier.weight(1f),
-                ) { viewModel.onCycleChange("yearly") }
+            subscriptionCycles.entries.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { (cycle, label) ->
+                        CycleButton(label, state.cycle == cycle, Modifier.weight(1f)) {
+                            viewModel.onCycleChange(cycle)
+                        }
+                    }
+                }
             }
         }
 
@@ -242,6 +247,15 @@ fun SubscriptionFormScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+
+        OutlinedTextField(
+            value = state.paymentUrl,
+            onValueChange = viewModel::onPaymentUrlChange,
+            label = { Text("Tautan pembayaran (opsional)") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         state.error?.let { message ->
             Text(
