@@ -15,7 +15,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,12 +54,15 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -107,7 +117,7 @@ private data class TabDestination(
 private val tabs = listOf(
     TabDestination("home", "Beranda", Icons.Outlined.Home, Icons.Filled.Home),
     TabDestination("history", "Transaksi", Icons.Outlined.Receipt, Icons.Filled.Receipt),
-    TabDestination("planning", "Anggaran & Tagihan", Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
+    TabDestination("planning", "Anggaran", Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
     TabDestination("analytics", "Analitik", Icons.Outlined.BarChart, Icons.Filled.BarChart),
 )
 
@@ -203,42 +213,83 @@ fun FinanceApp(
             // muncul/hilang seketika saat navigasi commit; gerak halus tetap
             // ada pada transisi layar yang murni fase draw.
             if (isTabRoute) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-                    tabs.forEachIndexed { index, tab ->
-                        if (index == 2) {
-                            Box(Modifier.align(Alignment.CenterVertically).padding(horizontal = 4.dp)) {
-                                FloatingActionButton(
-                                    onClick = { quickEntry = true },
-                                    shape = CircleShape,
-                                    modifier = Modifier.size(48.dp),
-                                    containerColor = id.pribadi.keuanganv2.ui.theme.FinanceColors.BalanceSurface,
-                                    contentColor = id.pribadi.keuanganv2.ui.theme.FinanceColors.BalanceInk,
-                                    elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
-                                ) {
-                                    Icon(Icons.Filled.Add, contentDescription = "Catat transaksi")
+                Column {
+                    HorizontalDivider(thickness = 1.dp, color = id.pribadi.keuanganv2.ui.theme.FinanceColors.Line)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(id.pribadi.keuanganv2.ui.theme.FinanceColors.Canvas)
+                            .navigationBarsPadding()
+                            .height(64.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        tabs.forEachIndexed { index, tab ->
+                            if (index == 2) {
+                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                    FloatingActionButton(
+                                        onClick = { quickEntry = true },
+                                        shape = CircleShape,
+                                        modifier = Modifier.size(48.dp),
+                                        containerColor = id.pribadi.keuanganv2.ui.theme.FinanceColors.BalanceSurface,
+                                        contentColor = id.pribadi.keuanganv2.ui.theme.FinanceColors.BalanceInk,
+                                        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+                                    ) {
+                                        Icon(Icons.Filled.Add, contentDescription = "Catat transaksi")
+                                    }
                                 }
                             }
+                            val selected = currentRoute == tab.route
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clickable(role = Role.Tab) {
+                                        navController.navigate(tab.route) {
+                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    imageVector = if (selected) tab.filled else tab.outlined,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(22.dp),
+                                    tint = if (selected) {
+                                        id.pribadi.keuanganv2.ui.theme.FinanceColors.Accent
+                                    } else {
+                                        id.pribadi.keuanganv2.ui.theme.FinanceColors.Muted
+                                    },
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = tab.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) {
+                                        id.pribadi.keuanganv2.ui.theme.FinanceColors.Ink
+                                    } else {
+                                        id.pribadi.keuanganv2.ui.theme.FinanceColors.Muted
+                                    },
+                                    maxLines = 1,
+                                )
+                                Spacer(Modifier.height(3.dp))
+                                Box(
+                                    Modifier
+                                        .size(3.dp)
+                                        .background(
+                                            if (selected) {
+                                                id.pribadi.keuanganv2.ui.theme.FinanceColors.Accent
+                                            } else {
+                                                androidx.compose.ui.graphics.Color.Transparent
+                                            },
+                                            CircleShape,
+                                        ),
+                                )
+                            }
                         }
-                        val selected = currentRoute == tab.route
-                        NavigationBarItem(
-                            selected = selected,
-                            colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                            ),
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(if (selected) tab.filled else tab.outlined, contentDescription = null)
-                            },
-                            label = { Text(tab.label, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
-                        )
                     }
                 }
             }

@@ -12,6 +12,7 @@ import id.pribadi.keuanganv2.domain.parseMinorUnits
 import id.pribadi.keuanganv2.data.SubscriptionRepository
 import id.pribadi.keuanganv2.data.local.entity.CategoryEntity
 import id.pribadi.keuanganv2.data.local.entity.SubscriptionEntity
+import id.pribadi.keuanganv2.util.formatDateInput
 import id.pribadi.keuanganv2.util.formatDateTyping
 import id.pribadi.keuanganv2.util.formatAmountInput
 import id.pribadi.keuanganv2.util.parseDateInput
@@ -35,7 +36,7 @@ data class SubscriptionFormUiState(
     val paymentUrl: String = "",
     val currency: String = "IDR",
     val categoryId: String = "",
-    val nextDueDate: String = formatDateTyping(todayIsoDate()),
+    val nextDueDate: String = formatDateInput(todayIsoDate()),
     val loadedNextDueDate: String? = null,
     val note: String = "",
     val categories: List<CategoryEntity> = emptyList(),
@@ -69,7 +70,7 @@ class SubscriptionFormViewModel(
                     paymentUrl = subscription.paymentUrl.orEmpty(),
                     currency = subscription.currencyCode,
                     categoryId = subscription.categoryId,
-                    nextDueDate = formatDateTyping(subscription.nextDueDate),
+                    nextDueDate = formatDateInput(subscription.nextDueDate),
                     loadedNextDueDate = subscription.nextDueDate,
                     note = subscription.note ?: "",
                 )

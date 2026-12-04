@@ -2,6 +2,12 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/); nomor versi mengikuti SemVer (pra-1.0: fitur baru menaikkan minor). `versionName` APK selalu sama dengan tag terbaru; `versionCode` menaik per rilis.
 
+## [Unreleased] - redesign/v2-ledger
+
+### Changed
+- Rombakan antarmuka "Ledger": saldo sebagai fokus tunggal tanpa blok warna penuh, navigasi rata dengan indikator titik, ringkasan bulanan tanpa kartu, tipografi jurnal (Inter tabular, uang 36 sp), chip dompet hantu, dan palet neutral hangat
+- Grafik saldo dompet menampilkan state kosong saat semua nilai nol (menghilangkan label sumbu berulang)
+
 ## [0.16.0] - 2026-12-05
 
 ### Added

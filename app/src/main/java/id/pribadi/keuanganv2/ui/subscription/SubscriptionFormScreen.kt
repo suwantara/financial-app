@@ -207,7 +207,7 @@ fun SubscriptionFormScreen(
             val (dueDateField, onDueDateFieldChange) = rememberMaskedField(
                 value = state.nextDueDate,
                 onValueChange = viewModel::onNextDueDateChange,
-                mask = { formatDateTyping(it) },
+                mask = { formatDateTyping(formatDateDisplay(it)) },
             )
             OutlinedTextField(
                 value = dueDateField,

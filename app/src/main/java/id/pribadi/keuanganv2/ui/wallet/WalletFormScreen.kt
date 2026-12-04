@@ -218,7 +218,13 @@ fun WalletFormScreen(
             val (numberField, onNumberFieldChange) = rememberMaskedField(
                 value = state.accountNumber,
                 onValueChange = viewModel::onAccountNumberChange,
-                mask = { if (state.type == WalletAccountType.CARD) formatCardNumber(it) else it },
+                mask = { text ->
+                    if (state.type == WalletAccountType.CARD) {
+                        formatCardNumber(text)
+                    } else {
+                        text.filter { it.isDigit() }.take(30)
+                    }
+                },
             )
             OutlinedTextField(
                 value = numberField,

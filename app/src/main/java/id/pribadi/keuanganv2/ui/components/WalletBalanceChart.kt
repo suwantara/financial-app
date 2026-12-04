@@ -2,7 +2,9 @@ package id.pribadi.keuanganv2.ui.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -25,12 +27,22 @@ import com.patrykandpatrick.vico.core.cartesian.data.lineSeries
 import com.patrykandpatrick.vico.core.cartesian.layer.LineCartesianLayer
 import id.pribadi.keuanganv2.data.MonthlyWalletBalance
 import id.pribadi.keuanganv2.util.formatRupiah
+import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.util.formatRupiahCompact
 import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
 internal fun WalletBalanceChart(points: List<MonthlyWalletBalance>) {
+    if (points.isEmpty() || points.all { it.rupiah == 0L }) {
+        Text(
+            text = "Belum ada saldo dompet yang tercatat pada periode ini.",
+            style = MaterialTheme.typography.bodySmall,
+            color = FinanceColors.Muted,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+        )
+        return
+    }
     val model = remember { CartesianChartModelProducer() }
     LaunchedEffect(points) {
         model.runTransaction { lineSeries { series(points.map { it.rupiah }) } }

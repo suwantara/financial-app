@@ -1,0 +1,43 @@
+# Rombakan v2: "Ledger"
+
+Cabang: `redesign/v2-ledger`. Dokumen ini mencatat arah dan alasan, bukan
+aturan yang mengikat rilis lain.
+
+## Arah
+
+Jurnal keuangan yang tenang dan presisi. Satu titik fokus per layar: angka
+saldo. Sisanya berupa tipografi, garis rambut, dan permukaan datar. Warna
+bermakna tetap dipakai: limau untuk uang masuk dan aksi utama, koral untuk
+pengeluaran, lavender untuk transfer dan langganan.
+
+Dial: ENERGY 2 / RHYTHM 2 / MOTION 1. Angka besar dan tegas, komposisi
+seragam dengan jeda, gerak hanya pada state tekan dan transisi layar.
+
+## Keputusan dan alasannya
+
+- **Saldo tanpa blok limau penuh.** Blok warna besar mendorong konten ke
+  bawah layar dan bersaing dengan angka. Angka 36 sp tabular di atas kanvas
+  membaca lebih cepat, dan limau dipakai di chip perubahan, ikon navigasi,
+  serta tombol aksi (fokus tetap di satu titik).
+- **Tipografi sebagai hierarki.** Skala baru: uang 36 sp, judul layar 22-28
+  sp, judul bagian 16 sp, badan 15 sp, label 11-12 sp berjarak. Inter tetap
+  dengan angka tabular supaya kolom nominal tidak bergoyang.
+- **Navigasi rata.** Bar 64 dp dengan pembatas rambut, ikon 22 dp, label 11
+  sp, indikator aktif berupa titik 3 dp dan ikon limau. Pil Material dinilai
+  menambah kotak visual yang tidak membawa informasi.
+- **Kartu dikurangi.** Ringkasan bulan ini menjadi baris berharis, dompet
+  menjadi chip hantu. Permukaan kartu hanya untuk konten yang memang
+  berkelompok (pencarian, empty state, grafik).
+- **Grafik tanpa data tidak digambar.** Rentang nol menghasilkan label sumbu
+  berulang ("Rp 1, Rp 0, Rp 0"); kini diganti kalimat kosong yang jujur.
+- **Label tab dipendekkan** "Anggaran & Tagihan" menjadi "Anggaran" agar
+  muat satu baris tanpa mengecilkan teks.
+
+## Palet
+
+Neutral dihangatkan ke arah hijau agar satu keluarga dengan limau, aksen
+tetap: gelap `#0D0E0B` kanvas, `#B9F55A` limau, `#FF9A8F` koral, `#B2AAFF`
+lavender; terang `#F3F4EE` kertas dengan varian aksen yang lolos kontras.
+
+Batas kontrol memakai `LineStrong` (kontras non-teks minimal 3:1) seperti
+sebelumnya; pemisah dekoratif memakai `Line`.

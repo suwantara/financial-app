@@ -1,11 +1,8 @@
 package id.pribadi.keuanganv2.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -16,10 +13,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.util.formatMonth
 
-/** Pemilih bulan bersama: panah kiri/kanan + label bulan berjalan. */
+/**
+ * Pemilih bulan tipis: panah kecil tanpa kotak latar. Target sentuh tetap
+ * 48 dp lewat IconButton; hanya ikon yang diperkecil agar tenang.
+ */
 @Composable
 fun MonthSelector(
     year: Int,
@@ -28,31 +30,30 @@ fun MonthSelector(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
-            .padding(horizontal = 4.dp, vertical = 4.dp),
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         IconButton(onClick = { onMoveMonth(-1) }) {
             Icon(
                 imageVector = Icons.Filled.KeyboardArrowLeft,
                 contentDescription = "Bulan sebelumnya",
-                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(18.dp),
+                tint = FinanceColors.Muted,
             )
         }
         Text(
             text = formatMonth(year, month),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 12.dp),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = FinanceColors.Ink,
         )
         IconButton(onClick = { onMoveMonth(1) }) {
             Icon(
                 imageVector = Icons.Filled.KeyboardArrowRight,
                 contentDescription = "Bulan berikutnya",
-                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(18.dp),
+                tint = FinanceColors.Muted,
             )
         }
     }
