@@ -23,7 +23,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -262,6 +267,7 @@ private fun LoanCard(
     onEdit: () -> Unit,
     onSetSettled: (Boolean) -> Unit,
 ) {
+    var confirmPay by remember { mutableStateOf(false) }
     val isHutang = loan.type == LoanType.HUTANG
     val isSettled = loan.status == LoanStatus.SETTLED
     // Lunas penuh: semua cicilan terekam, apa pun statusnya.
@@ -367,7 +373,7 @@ private fun LoanCard(
             }
             else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    onClick = onPay,
+                    onClick = { confirmPay = true },
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = FinanceColors.Accent,
@@ -390,5 +396,28 @@ private fun LoanCard(
                 }
             }
         }
+    }
+
+    if (confirmPay) {
+        AlertDialog(
+            onDismissRequest = { confirmPay = false },
+            title = { Text("Rekam cicilan ${formatRupiah(loan.monthlyInstallmentRupiah)}?") },
+            text = {
+                Text(
+                    "Cicilan dicatat sebagai pengeluaran bulan ini dan sisa pinjaman berkurang satu cicilan.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmPay = false
+                    onPay()
+                }) {
+                    Text("Rekam", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmPay = false }) { Text("Batal") }
+            },
+        )
     }
 }

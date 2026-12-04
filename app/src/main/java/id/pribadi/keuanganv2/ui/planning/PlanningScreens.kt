@@ -39,6 +39,7 @@ import id.pribadi.keuanganv2.data.local.entity.SavingsGoalEntity
 import id.pribadi.keuanganv2.domain.BudgetProgress
 import id.pribadi.keuanganv2.domain.budgetProgress
 import id.pribadi.keuanganv2.ui.components.MonthSelector
+import id.pribadi.keuanganv2.ui.components.rememberMaskedField
 import id.pribadi.keuanganv2.ui.components.SettingsSubHeader
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.util.createId
@@ -256,7 +257,12 @@ private fun GoalEditor(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 OutlinedTextField(saved, { saved = formatAmountInput(it) }, label = { Text("Sudah terkumpul (IDR)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                OutlinedTextField(date, { date = formatDateTyping(it) }, label = { Text("Target tanggal (DD/MM/YYYY)") },
+                val (dateField, onDateFieldChange) = rememberMaskedField(
+                    value = date,
+                    onValueChange = { date = it },
+                    mask = ::formatDateTyping,
+                )
+                OutlinedTextField(dateField, onDateFieldChange, label = { Text("Target tanggal (DD/MM/YYYY)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             }
         },

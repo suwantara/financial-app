@@ -132,7 +132,7 @@ fun AnalyticsScreen(viewModel: AnalyticsViewModel, onOpenSettings: () -> Unit = 
         ChartCard(title = "Ritme setahun", period = state.year.toString()) {
             YearHeatmap(expenses = state.yearlyExpenses, year = state.year)
         }
-        listOf("Pengeluaran per tag" to state.tags, "Pengeluaran per merchant" to state.merchants)
+        listOf("Pengeluaran per tag" to state.tags, "Pengeluaran terbesar" to state.merchants)
             .filter { it.second.isNotEmpty() }
             .forEach { (label, rows) ->
                 ChartCard(title = label, period = null) {
