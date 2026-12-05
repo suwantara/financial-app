@@ -188,6 +188,7 @@ fun FinanceApp(
 
     val isTabRoute = isTabDestination(currentRoute)
     var quickEntry by rememberSaveable { mutableStateOf(false) }
+    var quickEntryType by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Deep link dari widget/intent: tangani sekali lalu tandai sudah dipakai.
     LaunchedEffect(deepLink) {
@@ -198,7 +199,7 @@ fun FinanceApp(
     }
 
     LaunchedEffect(sharedInvoice) {
-        if (sharedInvoice != null) quickEntry = true
+        if (sharedInvoice != null) { quickEntryType = null; quickEntry = true }
     }
 
     Scaffold(
@@ -227,7 +228,7 @@ fun FinanceApp(
                             if (index == 2) {
                                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                                     FloatingActionButton(
-                                        onClick = { quickEntry = true },
+                                        onClick = { quickEntryType = null; quickEntry = true },
                                         shape = CircleShape,
                                         modifier = Modifier.size(48.dp),
                                         containerColor = id.pribadi.keuanganv2.ui.theme.FinanceColors.BalanceSurface,
@@ -345,7 +346,7 @@ fun FinanceApp(
             composable("home") {
                 OpaqueScreen {
                     HomeScreen(
-                        onAddTransaction = { type -> navController.navigate("transaction/new?type=$type") },
+                        onAddTransaction = { type -> quickEntryType = type; quickEntry = true },
                         onOpenTransaction = { id -> navController.navigate("transaction/$id") },
                         onPaySubscription = { id -> navController.navigate("subscription/$id/pay") },
                         onSeeAllHistory = { navController.navigate("history") { launchSingleTop = true } },
@@ -632,7 +633,7 @@ fun FinanceApp(
     if (quickEntry) {
         val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
                 as id.pribadi.keuanganv2.KeuanganApplication
-        val close = { quickEntry = false }
+        val close = { quickEntry = false; quickEntryType = null }
         val owner = androidx.compose.runtime.remember {
             object : androidx.lifecycle.ViewModelStoreOwner {
                 override val viewModelStore = androidx.lifecycle.ViewModelStore()
@@ -641,7 +642,7 @@ fun FinanceApp(
         androidx.compose.runtime.DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
         val form: TransactionFormViewModel = viewModel(
             viewModelStoreOwner = owner,
-            factory = TransactionFormViewModel.factory(app, null, null, close),
+            factory = TransactionFormViewModel.factory(app, null, quickEntryType, close),
         )
         val busy by form.isBusy.collectAsState()
         LaunchedEffect(sharedInvoice) {

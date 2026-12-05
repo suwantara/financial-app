@@ -49,6 +49,10 @@ seragam dengan jeda, gerak hanya pada state tekan dan transisi layar.
 
 - Grup "Perencanaan" di Pengaturan dihapus karena menduplikasi tab Anggaran: anggaran bulanan kini hanya lewat Anggaran → Batas total, dan utang & piutang hanya lewat Anggaran → Rutin. Pengaturan fokus pada preferensi aplikasi: tampilan, keamanan, pengingat, mata uang, data.
 
+## Satu alur pencatatan
+
+- Tombol "+" di tengah navbar dan aksi cepat Masuk/Keluar/Transfer di Beranda kini membuka bottom sheet form cepat yang sama (keypad nominal, pindai struk/PDF, kategori, dompet, tanggal). Bedanya hanya: dari aksi cepat tipenya sudah terpilih dan terkunci; dari "+" tipe bisa dipilih di dalam sheet. Form layar penuh tetap dipakai untuk mengubah transaksi lama.
+
 ## Palet
 
 Neutral dihangatkan ke arah hijau agar satu keluarga dengan limau, aksen
