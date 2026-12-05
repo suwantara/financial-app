@@ -33,6 +33,12 @@ seragam dengan jeda, gerak hanya pada state tekan dan transisi layar.
 - **Label tab dipendekkan** "Anggaran & Tagihan" menjadi "Anggaran" agar
   muat satu baris tanpa mengecilkan teks.
 
+## Anggaran (revisi)
+
+- Menu "Anggaran & Tagihan" menjadi daftar bergrup RENCANA/RUTIN tanpa banner limau dan tanpa tombol per baris; satu baris satu tujuan, seluruh baris dapat diketuk, ikon kecil dengan warna semantik.
+- Layar Anggaran kategori: ringkasan total (terpakai dari batas, bar, sisa) lalu baris kategori yang menampilkan terpakai/batas, bar tipis, dan status sisa atau melebihi. Kategori tanpa batas menampilkan "Belum ada batas" dan dapat diketuk. Tombol "Tetapkan batas" per kartu dihapus.
+- Dialog batas memakai judul "Batas anggaran · <kategori>" dan label rollover yang lebih jelas.
+
 ## Palet
 
 Neutral dihangatkan ke arah hijau agar satu keluarga dengan limau, aksen

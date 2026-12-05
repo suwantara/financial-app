@@ -1,10 +1,14 @@
 package id.pribadi.keuanganv2.ui.planning
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -14,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -29,8 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import id.pribadi.keuanganv2.KeuanganApplication
 import id.pribadi.keuanganv2.data.TransactionType
 import id.pribadi.keuanganv2.data.local.entity.BudgetEntity
@@ -75,20 +82,52 @@ internal fun CategoryBudgetsScreen(onBack: () -> Unit, onGlobalBudget: () -> Uni
     }.collectAsState(initial = emptyMap())
     var editing by remember { mutableStateOf<CategoryEntity?>(null) }
 
-    LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { SettingsSubHeader("Anggaran kategori", onBack) }
+    val budgeted = progress.values
+    val totalLimit = budgeted.sumOf { it.available }
+    val totalSpent = budgeted.sumOf { it.spent }
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+    ) {
+        item { SettingsSubHeader("Anggaran", onBack) }
+        item { Spacer(Modifier.height(12.dp)) }
         item {
-            MonthSelector(period.year, period.monthValue, onMoveMonth = { delta ->
-                periodText = period.plusMonths(delta).toString()
-            })
-        }
-        item { TextButton(onClick = onGlobalBudget) { Text("Batas anggaran keseluruhan") } }
-        items(categories, key = { it.id }) { category ->
-            val budget = progress[category.id]?.takeIf { it.available > 0 }
-            FinanceProgressCard(category.name, budget)
-            TextButton(onClick = { editing = category }) {
-                Text(if (budget == null) "Tetapkan batas" else "Ubah batas")
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                MonthSelector(period.year, period.monthValue, onMoveMonth = { delta ->
+                    periodText = period.plusMonths(delta).toString()
+                })
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onGlobalBudget) {
+                    Text("Batas total", style = MaterialTheme.typography.labelMedium)
+                }
             }
+        }
+        item { Spacer(Modifier.height(20.dp)) }
+        item { BudgetSummary(totalLimit, totalSpent) }
+        item { Spacer(Modifier.height(24.dp)) }
+        item {
+            Text(
+                "KATEGORI",
+                style = MaterialTheme.typography.labelSmall,
+                letterSpacing = 1.4.sp,
+                color = FinanceColors.Muted,
+                modifier = Modifier.padding(bottom = 2.dp),
+            )
+        }
+        items(categories, key = { it.id }) { category ->
+            BudgetRow(category.name, progress[category.id]?.takeIf { it.available > 0 }) {
+                editing = category
+            }
+            HorizontalDivider(color = FinanceColors.Line)
+        }
+        item {
+            Text(
+                "Ketuk kategori untuk mengatur batasnya. Aktifkan teruskan sisa agar kelebihan bulan ini menjadi tambahan bulan depan.",
+                style = MaterialTheme.typography.bodySmall,
+                color = FinanceColors.Muted,
+                modifier = Modifier.padding(top = 16.dp),
+            )
         }
     }
 
@@ -108,6 +147,106 @@ internal fun CategoryBudgetsScreen(onBack: () -> Unit, onGlobalBudget: () -> Uni
 }
 
 @Composable
+private fun BudgetSummary(limit: Long, spent: Long) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            "ANGGARAN BULAN INI",
+            style = MaterialTheme.typography.labelSmall,
+            letterSpacing = 1.4.sp,
+            color = FinanceColors.Muted,
+        )
+        if (limit <= 0) {
+            Text(
+                "Belum ada batas anggaran. Tetapkan batas pada kategori di bawah.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = FinanceColors.Muted,
+            )
+            return
+        }
+        val remaining = limit - spent
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(formatRupiah(spent), style = MaterialTheme.typography.headlineMedium, color = FinanceColors.Ink)
+            Text(
+                "dari ${formatRupiah(limit)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = FinanceColors.Muted,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+        }
+        val percent = percentOf(spent, limit)
+        val color = when {
+            percent >= 100 -> FinanceColors.ExpenseMark
+            percent >= 75 -> FinanceColors.Warning
+            else -> MaterialTheme.colorScheme.primary
+        }
+        Box(Modifier.fillMaxWidth().height(8.dp).background(FinanceColors.SurfaceRaised, CircleShape)) {
+            Box(
+                Modifier
+                    .fillMaxWidth(percent.coerceIn(0, 100).toFloat() / 100f)
+                    .height(8.dp)
+                    .background(color, CircleShape),
+            )
+        }
+        Text(
+            if (remaining < 0) "Melebihi ${formatRupiah(-remaining)}" else "Sisa ${formatRupiah(remaining)}",
+            style = MaterialTheme.typography.labelMedium,
+            color = if (remaining < 0) FinanceColors.ExpenseMark else FinanceColors.Muted,
+        )
+    }
+}
+
+@Composable
+private fun BudgetRow(name: String, budget: BudgetProgress?, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                name,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = FinanceColors.Ink,
+            )
+            if (budget == null) {
+                Text("Belum ada batas", style = MaterialTheme.typography.labelMedium, color = FinanceColors.Muted)
+            } else {
+                Text(formatRupiah(budget.spent), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = FinanceColors.Ink)
+                Text(" / ${formatRupiah(budget.available)}", style = MaterialTheme.typography.labelSmall, color = FinanceColors.Muted)
+            }
+        }
+        if (budget != null) {
+            val percent = percentOf(budget.spent, budget.available)
+            val color = when {
+                percent >= 100 -> FinanceColors.ExpenseMark
+                percent >= 75 -> FinanceColors.Warning
+                else -> MaterialTheme.colorScheme.primary
+            }
+            Box(Modifier.fillMaxWidth().height(6.dp).background(FinanceColors.SurfaceRaised, CircleShape)) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(percent.coerceIn(0, 100).toFloat() / 100f)
+                        .height(6.dp)
+                        .background(color, CircleShape),
+                )
+            }
+            val remaining = budget.available - budget.spent
+            val carry = if (budget.carried == 0L) "" else " · rollover ${formatRupiah(budget.carried)}"
+            Text(
+                (if (remaining < 0) "Melebihi ${formatRupiah(-remaining)}" else "Sisa ${formatRupiah(remaining)}") + carry,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (remaining < 0) FinanceColors.ExpenseMark else FinanceColors.Muted,
+            )
+        }
+    }
+}
+
+private fun percentOf(spent: Long, limit: Long): Int =
+    if (limit <= 0) 0 else spent.toBigDecimal().movePointRight(2)
+        .divide(limit.toBigDecimal(), 0, RoundingMode.DOWN).toInt()
+
+@Composable
 private fun BudgetEditor(
     category: CategoryEntity,
     existing: BudgetEntity?,
@@ -119,9 +258,9 @@ private fun BudgetEditor(
     val parsed = parseRupiahInput(amount)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(category.name) },
+        title = { Text("Batas anggaran · ${category.name}") },
         text = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = amount, onValueChange = { amount = formatAmountInput(it) },
                     label = { Text("Batas bulanan (IDR)") },
@@ -129,7 +268,7 @@ private fun BudgetEditor(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = rollover, onCheckedChange = { rollover = it })
-                    Text("Teruskan sisa anggaran")
+                    Text("Teruskan sisa ke bulan berikutnya")
                 }
             }
         },
@@ -144,38 +283,6 @@ private fun BudgetEditor(
             }
         },
     )
-}
-
-@Composable
-private fun FinanceProgressCard(name: String, budget: BudgetProgress?) {
-    Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(name, style = MaterialTheme.typography.titleMedium)
-        if (budget == null) {
-            Text("Batas belum ditetapkan", style = MaterialTheme.typography.labelMedium)
-        } else {
-            val percent = budget.spent.toBigDecimal().movePointRight(2)
-                .divide(budget.available.toBigDecimal(), 0, RoundingMode.DOWN)
-            val color = when {
-                percent >= 100.toBigDecimal() -> FinanceColors.ExpenseMark
-                percent >= 75.toBigDecimal() -> FinanceColors.Warning
-                else -> MaterialTheme.colorScheme.primary
-            }
-            val remaining = budget.available - budget.spent
-            Text(
-                if (remaining < 0) "Melebihi batas ${formatRupiah(-remaining)}" else "Sisa ${formatRupiah(remaining)}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            val carry = if (budget.carried == 0L) "" else " · Rollover ${formatRupiah(budget.carried)}"
-            Text("Terpakai $percent%$carry", style = MaterialTheme.typography.labelMedium)
-            Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)) {
-                Box(Modifier.fillMaxWidth(percent.coerceIn(0.toBigDecimal(), 100.toBigDecimal()).toFloat() / 100f)
-                    .height(8.dp).background(color, CircleShape))
-            }
-        }
-    }
 }
 
 @Composable
