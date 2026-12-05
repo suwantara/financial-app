@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -222,7 +223,8 @@ fun FinanceApp(
                             .fillMaxWidth()
                             .background(id.pribadi.keuanganv2.ui.theme.FinanceColors.Canvas)
                             .navigationBarsPadding()
-                            .height(64.dp),
+                            .heightIn(min = 64.dp)
+                            .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         tabs.forEachIndexed { index, tab ->
@@ -244,7 +246,6 @@ fun FinanceApp(
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .fillMaxHeight()
                                     .clickable(role = Role.Tab) {
                                         navController.navigate(tab.route) {
                                             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -385,6 +386,7 @@ fun FinanceApp(
                         fixedType = fixedType,
                         transactionId = null,
                         onSaved = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() },
                         viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
                             factory = TransactionFormViewModel.factory(
                                 application = app,
@@ -408,6 +410,7 @@ fun FinanceApp(
                         fixedType = null,
                         transactionId = transactionId,
                         onSaved = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() },
                         viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
                             key = transactionId,
                             factory = TransactionFormViewModel.factory(
@@ -444,7 +447,10 @@ fun FinanceApp(
                 OpaqueScreen { SavingsGoalsScreen(onBack = { navController.popBackStack() }) }
             }
             composable("recurring") {
-                OpaqueScreen { RecurringScreen(onBack = { navController.popBackStack() }) }
+                OpaqueScreen { RecurringScreen(
+                        onBack = { navController.popBackStack() },
+                        onAdd = { navController.navigate("transaction/new?type=expense") },
+                    ) }
             }
             composable("subscriptions") {
                 OpaqueScreen {
@@ -464,6 +470,7 @@ fun FinanceApp(
                     SubscriptionFormScreen(
                         subscriptionId = null,
                         onSaved = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() },
                         viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
                             factory = SubscriptionFormViewModel.factory(app, subscriptionId = null, onSaved = { navController.popBackStack() }),
                         ),
@@ -481,6 +488,7 @@ fun FinanceApp(
                     SubscriptionFormScreen(
                         subscriptionId = subscriptionId,
                         onSaved = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() },
                         viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
                             key = subscriptionId,
                             factory = SubscriptionFormViewModel.factory(app, subscriptionId = subscriptionId, onSaved = { navController.popBackStack() }),
@@ -515,6 +523,7 @@ fun FinanceApp(
                         isDarkTheme = isDarkTheme,
                         onThemeChange = onThemeChange,
                         onOpen = { route -> navController.navigate(route) },
+                        onBack = { navController.popBackStack() },
                     )
                 }
             }
@@ -609,6 +618,7 @@ fun FinanceApp(
                     WalletFormScreen(
                         walletId = null,
                         onSaved = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() },
                         viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
                             factory = WalletFormViewModel.factory(app, walletId = null, onSaved = { navController.popBackStack() }),
                         ),
@@ -626,6 +636,7 @@ fun FinanceApp(
                     WalletFormScreen(
                         walletId = walletId,
                         onSaved = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() },
                         viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
                             key = walletId,
                             factory = WalletFormViewModel.factory(app, walletId = walletId, onSaved = { navController.popBackStack() }),

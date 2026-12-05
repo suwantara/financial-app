@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.pribadi.keuanganv2.KeuanganApplication
 import id.pribadi.keuanganv2.data.local.entity.CategoryEntity
@@ -149,10 +150,11 @@ fun CategorySettingsScreen(onBack: () -> Unit) {
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Daftar",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                text = "DAFTAR KATEGORI",
+                style = MaterialTheme.typography.labelSmall,
+                letterSpacing = 1.4.sp,
+                color = FinanceColors.Muted,
+                modifier = Modifier.padding(top = 8.dp),
             )
             categories.forEach { category ->
                 val editing = editingId == category.id

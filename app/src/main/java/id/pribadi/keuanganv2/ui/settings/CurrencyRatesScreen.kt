@@ -66,6 +66,10 @@ fun CurrencyRatesScreen(onBack: () -> Unit) {
                     refreshRequested = true
                 },
                 modifier = Modifier.fillMaxWidth(),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                    containerColor = FinanceColors.AccentFill,
+                    contentColor = FinanceColors.OnAccentFill,
+                ),
             ) {
                 Text("Perbarui kurs sekarang")
             }
@@ -128,7 +132,7 @@ private fun ActiveRateCard(rate: CurrencyRate, canUseAutomatic: Boolean, onUseAu
             }
             Text("1 ${rate.currency} = Rp ${formatRate(rate.rate)}", style = MaterialTheme.typography.titleSmall)
             Text(
-                "Tanggal kurs: ${rate.rateDate.ifBlank { "Belum diketahui" }}",
+                "Tanggal kurs: ${if (rate.rateDate.isBlank()) "Belum diketahui" else id.pribadi.keuanganv2.util.formatDateDisplay(rate.rateDate)}",
                 color = FinanceColors.Muted,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -150,7 +154,7 @@ private fun RateHistoryRow(snapshot: CurrencyRateHistory) {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("${snapshot.currency} · ${snapshot.rateDate}", fontWeight = FontWeight.SemiBold)
+                Text("${snapshot.currency} · ${id.pribadi.keuanganv2.util.formatDateDisplay(snapshot.rateDate)}", fontWeight = FontWeight.SemiBold)
                 Text(if (snapshot.source == "auto") "Kurs referensi otomatis" else "Koreksi manual", color = FinanceColors.Muted, style = MaterialTheme.typography.bodySmall)
             }
             Text("Rp ${formatRate(snapshot.rate)}", style = MaterialTheme.typography.labelLarge)

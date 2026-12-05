@@ -69,12 +69,7 @@ fun YearHeatmap(
     val emptyCellColor = FinanceColors.SurfaceRaised
     val selectionColor = FinanceColors.Lavender
     val labelColor = FinanceColors.Ink
-    val levelColors = listOf(
-        FinanceColors.AccentSoft,
-        FinanceColors.AccentDeep,
-        FinanceColors.TransferMark,
-        FinanceColors.Accent,
-    )
+    val levelColors = FinanceColors.HeatmapLevels
     val max = expenses.values.maxOrNull() ?: 0L
 
     if (max <= 0L) {

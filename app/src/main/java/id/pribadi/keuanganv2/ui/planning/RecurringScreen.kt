@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import id.pribadi.keuanganv2.ui.theme.FinanceColors
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -32,7 +36,7 @@ import id.pribadi.keuanganv2.util.formatRupiah
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun RecurringScreen(onBack: () -> Unit) {
+internal fun RecurringScreen(onBack: () -> Unit, onAdd: () -> Unit = {}) {
     val app = LocalContext.current.applicationContext as KeuanganApplication
     val dao = app.database.transactionDetailsDao()
     val entries by remember(dao) { dao.observeRecurring() }.collectAsState(initial = emptyList())
@@ -41,7 +45,23 @@ internal fun RecurringScreen(onBack: () -> Unit) {
     LazyColumn(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { SettingsSubHeader("Transaksi berulang", onBack) }
         if (entries.isEmpty()) {
-            item { Text("Tambahkan jadwal melalui opsi lanjutan pada form transaksi.") }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Belum ada jadwal berulang. Buat transaksi lalu pilih Opsi lanjutan untuk menjadwalkannya, atau mulai dari sini.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = FinanceColors.Muted,
+                    )
+                    Button(
+                        onClick = onAdd,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = FinanceColors.AccentFill,
+                            contentColor = FinanceColors.OnAccentFill,
+                        ),
+                    ) { Text("Buat transaksi berulang", fontWeight = FontWeight.Bold) }
+                }
+            }
         }
         items(entries, key = { it.id }) { entry ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

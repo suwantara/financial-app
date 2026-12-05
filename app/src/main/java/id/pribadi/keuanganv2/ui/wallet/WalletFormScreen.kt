@@ -26,6 +26,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.FilterChip
 import id.pribadi.keuanganv2.domain.walletCurrencies
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -70,6 +74,7 @@ fun WalletFormScreen(
     walletId: String?,
     onSaved: () -> Unit,
     viewModel: WalletFormViewModel,
+    onBack: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsState()
     val needsAccountDetails = state.type != WalletAccountType.CASH && state.type != WalletAccountType.INVESTMENT
@@ -82,13 +87,24 @@ fun WalletFormScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = if (state.isEditing) "Ubah rekening" else "Rekening baru",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                letterSpacing = (-0.3).sp,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                onBack?.let { back ->
+                    IconButton(onClick = back) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Kembali",
+                            tint = FinanceColors.Ink,
+                        )
+                    }
+                }
+                Text(
+                    text = if (state.isEditing) "Ubah rekening" else "Rekening baru",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    letterSpacing = (-0.3).sp,
+                )
+            }
             Text(
                 text = "Nomor disimpan sebagai digit agar siap ditempel saat transfer.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -298,6 +314,10 @@ fun WalletFormScreen(
             walletCurrencies.forEach { currency ->
                 FilterChip(
                     selected = state.currency == currency,
+                    colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = FinanceColors.AccentSoft,
+                        selectedLabelColor = FinanceColors.Accent,
+                    ),
                     onClick = { viewModel.selectCurrency(currency) },
                     enabled = !state.isEditing || state.currency == currency,
                     label = { Text(currency) },

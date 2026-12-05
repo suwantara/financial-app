@@ -193,7 +193,7 @@ fun LoansScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Catat hutang atau piutang di sini agar tenor, bunga, dan sisa cicilannya selalu terlihat.",
+                    text = "Catat utang atau piutang di sini agar tenor, bunga, dan sisa cicilannya selalu terlihat.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

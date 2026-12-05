@@ -18,6 +18,7 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.rememberStart
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
+import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
 import com.patrykandpatrick.vico.compose.common.fill
 import com.patrykandpatrick.vico.core.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.core.cartesian.axis.VerticalAxis
@@ -49,8 +50,9 @@ internal fun WalletBalanceChart(points: List<MonthlyWalletBalance>) {
     }
     val locale = Locale.forLanguageTag("id-ID")
     val months = remember(points) { points.map { it.month.month.getDisplayName(TextStyle.SHORT, locale) } }
+    val axisLabel = rememberTextComponent(color = FinanceColors.Muted)
     val line = LineCartesianLayer.rememberLine(
-        fill = LineCartesianLayer.LineFill.single(fill(MaterialTheme.colorScheme.primary)),
+        fill = LineCartesianLayer.LineFill.single(fill(FinanceColors.Accent)),
     )
     val description = points.zip(months).joinToString(", ") { (point, month) ->
         "$month ${formatRupiah(point.rupiah)}"
@@ -59,9 +61,11 @@ internal fun WalletBalanceChart(points: List<MonthlyWalletBalance>) {
         chart = rememberCartesianChart(
             rememberLineCartesianLayer(lineProvider = LineCartesianLayer.LineProvider.series(line)),
             startAxis = VerticalAxis.rememberStart(
+                label = axisLabel,
                 valueFormatter = CartesianValueFormatter { _, value, _ -> formatRupiahCompact(value.toLong()) },
             ),
             bottomAxis = HorizontalAxis.rememberBottom(
+                label = axisLabel,
                 valueFormatter = CartesianValueFormatter { _, value, _ -> months.getOrNull(value.toInt()).orEmpty() },
             ),
         ),

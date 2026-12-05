@@ -39,6 +39,7 @@ internal class FinancePalette(
     val BalanceMuted: Color,
     val BalanceChip: Color,
     val SpendingChart: List<Color>,
+    val HeatmapLevels: List<Color>,
 )
 
 /**
@@ -85,6 +86,9 @@ internal val LightPalette = FinancePalette(
         Color(0xFF4A6100), Color(0xFF6F8F00), Color(0xFFA2C845),
         Color(0xFF6F7466), Color(0xFF8E9385), Color(0xFFB9BDB0),
     ),
+    HeatmapLevels = listOf(
+        Color(0xFFEAF5B8), Color(0xFFCDE98A), Color(0xFF9DBF52), Color(0xFF4A6100),
+    ),
 )
 
 /** Mode gelap: palet Kendali saat ini, tidak berubah dari rilis 0.15.0. */
@@ -126,6 +130,9 @@ internal val DarkPalette = FinancePalette(
         Color(0xFF5C7400), Color(0xFF8DAA00), Color(0xFFB9F55A),
         Color(0xFF7D8274), Color(0xFFA4A99B), Color(0xFFD1D4CC),
     ),
+    HeatmapLevels = listOf(
+        Color(0xFF26311A), Color(0xFF3F5424), Color(0xFF7FA33B), Color(0xFFB9F55A),
+    ),
 )
 
 internal val LocalFinancePalette = staticCompositionLocalOf { LightPalette }
@@ -165,5 +172,6 @@ object FinanceColors {
     val BalanceMuted: Color @Composable get() = LocalFinancePalette.current.BalanceMuted
     val BalanceChip: Color @Composable get() = LocalFinancePalette.current.BalanceChip
     val SpendingChart: List<Color> @Composable get() = LocalFinancePalette.current.SpendingChart
+    val HeatmapLevels: List<Color> @Composable get() = LocalFinancePalette.current.HeatmapLevels
     val Scrim = Color(0x990F172A)
 }

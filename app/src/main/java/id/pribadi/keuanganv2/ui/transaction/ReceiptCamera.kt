@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -75,7 +76,7 @@ internal fun ReceiptCamera(onClose: () -> Unit, onCapture: (Uri, File) -> Unit) 
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text("Izinkan kamera untuk memindai struk.")
-                    Button(onClick = { request.launch(Manifest.permission.CAMERA) }) { Text("Izinkan kamera") }
+                    Button(onClick = { request.launch(Manifest.permission.CAMERA) }, colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = FinanceColors.AccentFill, contentColor = FinanceColors.OnAccentFill)) { Text("Izinkan kamera") }
                     TextButton(onClick = onClose) { Text("Kembali") }
                 }
             }

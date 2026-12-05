@@ -383,8 +383,8 @@ fun LoanFormScreen(
                     checked = state.recordDisbursement,
                     onCheckedChange = viewModel::onRecordDisbursementChange,
                     colors = androidx.compose.material3.SwitchDefaults.colors(
-                        checkedTrackColor = FinanceColors.Accent,
-                        checkedThumbColor = FinanceColors.OnAccent,
+                        checkedTrackColor = FinanceColors.AccentFill,
+                        checkedThumbColor = FinanceColors.OnAccentFill,
                     ),
                 )
             }

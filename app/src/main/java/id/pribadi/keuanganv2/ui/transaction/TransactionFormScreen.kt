@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +24,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.DropdownMenu
@@ -36,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,6 +66,7 @@ fun TransactionFormScreen(
     transactionId: String?,
     onSaved: () -> Unit,
     viewModel: TransactionFormViewModel,
+    onBack: (() -> Unit)? = null,
 ) {
     val type by viewModel.type.collectAsState()
     val payment by viewModel.subscriptionPayment.collectAsState()
@@ -126,6 +134,15 @@ fun TransactionFormScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            onBack?.let { back ->
+                IconButton(onClick = back) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Kembali",
+                        tint = FinanceColors.Ink,
+                    )
+                }
+            }
             Text(
                 text = if (isEditing) "Detail transaksi" else when (type) {
                     TransactionType.INCOME -> "Catat pemasukan"
@@ -250,7 +267,16 @@ fun TransactionFormScreen(
                 enabled = wallets.isNotEmpty() && !isBusy,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(wallets.find { it.id == walletId }?.let { "Dompet · ${it.name}" } ?: "Pilih dompet")
+                Text(
+                    wallets.find { it.id == walletId }?.let { "Dompet · ${it.name}" } ?: "Pilih dompet",
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                )
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
             }
             DropdownMenu(expanded = showWallets, onDismissRequest = { showWallets = false }) {
                 wallets.forEach { wallet ->
@@ -272,8 +298,17 @@ fun TransactionFormScreen(
                     enabled = !isBusy && wallets.size > 1,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(wallets.find { it.id == targetWalletId && it.id != walletId }?.let { "Tujuan · ${it.name}" }
-                        ?: "Pilih dompet tujuan")
+                    Text(
+                        wallets.find { it.id == targetWalletId && it.id != walletId }?.let { "Tujuan · ${it.name}" }
+                            ?: "Pilih dompet tujuan",
+                        modifier = Modifier.weight(1f),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                    )
+                    Icon(
+                        imageVector = androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
                 DropdownMenu(expanded = showDestinations, onDismissRequest = { showDestinations = false }) {
                     wallets.filterNot { it.id == walletId }.forEach { wallet ->

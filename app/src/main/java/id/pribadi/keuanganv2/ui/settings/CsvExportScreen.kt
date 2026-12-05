@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import id.pribadi.keuanganv2.KeuanganApplication
+import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.report.ReportFormat
 import id.pribadi.keuanganv2.report.writeReport
 import id.pribadi.keuanganv2.ui.components.SettingsSubHeader
@@ -68,10 +69,20 @@ fun CsvExportScreen(onBack: () -> Unit) {
             }
             Button(
                 onClick = { picker.launch("kendali-${LocalDate.now()}.${format.extension}") },
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                    containerColor = FinanceColors.AccentFill,
+                    contentColor = FinanceColors.OnAccentFill,
+                ),
                 enabled = !exporting,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (format == ReportFormat.EXCEL) "Excel (.xlsx)" else "CSV (.csv)")
+                Text(
+                    when (format) {
+                        ReportFormat.CSV -> "CSV (.csv)"
+                        ReportFormat.EXCEL -> "Excel (.xlsx)"
+                        ReportFormat.PDF -> "PDF (.pdf)"
+                    },
+                )
             }
         }
         if (message.isNotEmpty()) {

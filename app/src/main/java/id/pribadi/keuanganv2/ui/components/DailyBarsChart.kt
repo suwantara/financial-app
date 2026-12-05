@@ -100,7 +100,11 @@ fun DailyBarsChart(
                                 },
                             )
                             .background(
-                                if (isSelected) FinanceColors.Ink else FinanceColors.Negative,
+                                when {
+                                    isSelected -> FinanceColors.Ink
+                                    value > 0 -> FinanceColors.Negative
+                                    else -> FinanceColors.SurfaceMuted
+                                },
                                 RoundedCornerShape(4.dp),
                             ),
                     )

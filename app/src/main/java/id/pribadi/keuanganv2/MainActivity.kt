@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -97,7 +96,7 @@ class MainActivity : FragmentActivity() {
                 }
             }
             KeuanganV2Theme(darkTheme = darkTheme) {
-                Box(modifier = Modifier.fillMaxSize().imePadding()) {
+                Box(modifier = Modifier.fillMaxSize()) {
                     if (lockEnabled && isLocked) {
                         LockGate(onUnlocked = { isLocked = false })
                     } else {
