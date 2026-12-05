@@ -16,11 +16,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -55,6 +57,7 @@ fun LoansScreen(
     onCreate: () -> Unit,
     onEdit: (String) -> Unit,
     viewModel: LoansViewModel,
+    onBack: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsState()
 
@@ -74,13 +77,24 @@ fun LoansScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = "Utang & piutang",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                letterSpacing = (-0.3).sp,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                onBack?.let { back ->
+                    IconButton(onClick = back) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Kembali",
+                            tint = FinanceColors.Ink,
+                        )
+                    }
+                }
+                Text(
+                    text = "Utang & piutang",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    letterSpacing = (-0.3).sp,
+                )
+            }
             Text(
                 text = "Catat pinjaman dengan tenor dan bunga. Cicilan yang direkam ikut masuk ke arus kas bulan berjalan.",
                 style = MaterialTheme.typography.bodyMedium,

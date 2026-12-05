@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -317,6 +318,7 @@ internal fun SavingsGoalsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var showEditor by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<SavingsGoalEntity?>(null) }
+    var depositing by remember { mutableStateOf<SavingsGoalEntity?>(null) }
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -349,9 +351,31 @@ internal fun SavingsGoalsScreen(onBack: () -> Unit) {
             }
         }
         items(goals, key = { it.id }) { goal ->
-            SavingsGoalRow(goal) { editing = goal; showEditor = true }
+            SavingsGoalRow(
+                goal = goal,
+                onClick = { editing = goal; showEditor = true },
+                onDeposit = { depositing = goal },
+            )
             HorizontalDivider(color = FinanceColors.Line)
         }
+    }
+
+    depositing?.let { goal ->
+        DepositDialog(
+            goal = goal,
+            onDismiss = { depositing = null },
+            onDeposit = { amount ->
+                scope.launch {
+                    dao.saveGoal(
+                        goal.copy(
+                            currentAmount = (goal.currentAmount + amount)
+                                .coerceAtMost(goal.targetAmount),
+                        ),
+                    )
+                    depositing = null
+                }
+            },
+        )
     }
 
     if (showEditor) {
@@ -369,7 +393,7 @@ internal fun SavingsGoalsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun SavingsGoalRow(goal: SavingsGoalEntity, onClick: () -> Unit) {
+private fun SavingsGoalRow(goal: SavingsGoalEntity, onClick: () -> Unit, onDeposit: () -> Unit) {
     val progressPercent = percentOf(goal.currentAmount, goal.targetAmount).coerceIn(0, 100)
     val done = goal.targetAmount > 0 && goal.currentAmount >= goal.targetAmount
     val remaining = (goal.targetAmount - goal.currentAmount).coerceAtLeast(0)
@@ -416,32 +440,89 @@ private fun SavingsGoalRow(goal: SavingsGoalEntity, onClick: () -> Unit) {
                     .background(if (done) FinanceColors.Income else FinanceColors.Accent, CircleShape),
             )
         }
-        Text(
-            if (done) "Target tercapai. Pertimbangkan target baru." else "Sisa ${formatRupiah(remaining)}",
-            style = MaterialTheme.typography.labelMedium,
-            color = if (done) FinanceColors.Income else FinanceColors.Muted,
-        )
         val date = goal.targetDate?.let(LocalDate::parse)
         val today = LocalDate.now()
-        if (!done && date != null && date.isAfter(today)) {
-            val days = ChronoUnit.DAYS.between(today, date)
-            val monthCount = ChronoUnit.MONTHS.between(YearMonth.from(today), YearMonth.from(date)).coerceAtLeast(1)
-            val monthly = remaining.toBigDecimal().divide(monthCount.toBigDecimal(), 0, RoundingMode.CEILING).longValueExact()
-            Text(
-                "Target ${formatDateInput(goal.targetDate)} · saran ${formatRupiah(monthly)}/bulan",
-                style = MaterialTheme.typography.labelSmall,
-                color = FinanceColors.Muted,
-            )
-        } else {
-            goal.targetDate?.let {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    "Target ${formatDateInput(it)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = FinanceColors.Muted,
+                    if (done) "Target tercapai. Pertimbangkan target baru." else "Sisa ${formatRupiah(remaining)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (done) FinanceColors.Income else FinanceColors.Muted,
                 )
+                if (!done && date != null && date.isAfter(today)) {
+                    val monthCount = ChronoUnit.MONTHS.between(YearMonth.from(today), YearMonth.from(date)).coerceAtLeast(1)
+                    val monthly = remaining.toBigDecimal().divide(monthCount.toBigDecimal(), 0, RoundingMode.CEILING).longValueExact()
+                    Text(
+                        "Target ${formatDateInput(goal.targetDate)} · saran ${formatRupiah(monthly)}/bulan",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FinanceColors.Muted,
+                    )
+                } else {
+                    goal.targetDate?.let {
+                        Text(
+                            "Target ${formatDateInput(it)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = FinanceColors.Muted,
+                        )
+                    }
+                }
+            }
+            if (!done) {
+                TextButton(
+                    onClick = onDeposit,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Setor", style = MaterialTheme.typography.labelMedium) }
             }
         }
     }
+}
+
+@Composable
+private fun DepositDialog(
+    goal: SavingsGoalEntity,
+    onDismiss: () -> Unit,
+    onDeposit: (Long) -> Unit,
+) {
+    var input by rememberSaveable(goal.id) { mutableStateOf("") }
+    val (field, onFieldChange) = rememberMaskedField(
+        value = input,
+        onValueChange = { input = it },
+        mask = ::formatAmountInput,
+    )
+    val amount = parseRupiahInput(input)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Setor ke ${goal.name}") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = field,
+                    onValueChange = onFieldChange,
+                    label = { Text("Nominal setoran (IDR)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    "Sisa ${formatRupiah((goal.targetAmount - goal.currentAmount).coerceAtLeast(0))} menuju target.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FinanceColors.Muted,
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { amount?.let(onDeposit) },
+                enabled = amount != null && amount > 0,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = FinanceColors.AccentFill,
+                    contentColor = FinanceColors.OnAccentFill,
+                ),
+            ) { Text("Setor", fontWeight = FontWeight.Bold) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } },
+    )
 }
 
 @Composable

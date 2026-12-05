@@ -37,7 +37,7 @@ fun CsvExportScreen(onBack: () -> Unit) {
     var message by remember { mutableStateOf("") }
     var failed by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsSubHeader("Ekspor laporan", onBack)
         Text("Pilih format laporan untuk disimpan ke perangkatmu.")
         ReportFormat.entries.forEach { format ->

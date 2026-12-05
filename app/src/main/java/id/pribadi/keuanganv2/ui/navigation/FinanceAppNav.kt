@@ -453,6 +453,7 @@ fun FinanceApp(
                         onEdit = { id -> navController.navigate("subscription/$id/edit") },
                         onPay = { id -> navController.navigate("subscription/$id/pay") },
                         viewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = SubscriptionsViewModel.Factory),
+                        onBack = { navController.popBackStack() },
                     )
                 }
             }
@@ -504,6 +505,7 @@ fun FinanceApp(
                         onCreate = { navController.navigate("wallet/new") },
                         onEdit = { id -> navController.navigate("wallet/$id/edit") },
                         viewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = WalletViewModel.Factory),
+                        onBack = { navController.popBackStack() },
                     )
                 }
             }
@@ -542,6 +544,7 @@ fun FinanceApp(
                         onCreate = { navController.navigate("loan/new") },
                         onEdit = { id -> navController.navigate("loan/$id/edit") },
                         viewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = LoansViewModel.Factory),
+                        onBack = { navController.popBackStack() },
                     )
                 }
             }

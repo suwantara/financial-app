@@ -1,6 +1,8 @@
 package id.pribadi.keuanganv2.ui.history
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +14,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -47,16 +53,17 @@ fun HistoryScreen(
     val state by viewModel.uiState.collectAsState()
     val monthSelection by viewModel.monthSelection.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
+    var typeFilter by rememberSaveable { mutableStateOf<String?>(null) }
     val search = query.trim().removePrefix("#")
     val matches = state.transactions.filter {
-        search.isEmpty() || listOfNotNull(
+        (typeFilter == null || it.transaction.type == typeFilter) && (search.isEmpty() || listOfNotNull(
             it.transaction.title, it.categoryName, it.walletName, it.targetWalletName, it.tagNames,
             when (it.transaction.type) {
                 TransactionType.INCOME -> "Pemasukan"
                 TransactionType.TRANSFER -> "Transfer"
                 else -> "Pengeluaran"
             },
-        ).any { label -> label.contains(search, ignoreCase = true) }
+        ).any { label -> label.contains(search, ignoreCase = true) })
     }
 
     Column(
@@ -84,7 +91,46 @@ fun HistoryScreen(
             label = { Text("Cari transaksi, dompet, atau tag") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { query = "" }) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = "Hapus pencarian",
+                            tint = FinanceColors.Muted,
+                        )
+                    }
+                }
+            },
         )
+
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf(
+                null to "Semua",
+                TransactionType.EXPENSE to "Pengeluaran",
+                TransactionType.INCOME to "Pemasukan",
+                TransactionType.TRANSFER to "Transfer",
+            ).forEach { (value, label) ->
+                val selected = typeFilter == value
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (selected) FinanceColors.Accent else FinanceColors.Muted,
+                    modifier = Modifier
+                        .clickable { typeFilter = value }
+                        .background(
+                            if (selected) FinanceColors.AccentSoft else MaterialTheme.colorScheme.surface,
+                            RoundedCornerShape(12.dp),
+                        )
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                )
+            }
+        }
 
         when {
             state.isLoading -> Box(
@@ -111,8 +157,11 @@ fun HistoryScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = if (search.isEmpty()) "Belum ada transaksi pada ${formatMonth(state.year, state.month)}."
-                    else "Tidak ada transaksi yang cocok dengan pencarian.",
+                    text = if (search.isEmpty() && typeFilter == null) {
+                        "Belum ada transaksi pada ${formatMonth(state.year, state.month)}."
+                    } else {
+                        "Tidak ada transaksi yang cocok dengan pencarian atau filter."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

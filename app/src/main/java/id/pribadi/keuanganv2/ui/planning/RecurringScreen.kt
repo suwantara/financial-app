@@ -38,7 +38,7 @@ internal fun RecurringScreen(onBack: () -> Unit) {
     val entries by remember(dao) { dao.observeRecurring() }.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var deleting by remember { mutableStateOf<RecurringTemplate?>(null) }
-    LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { SettingsSubHeader("Transaksi berulang", onBack) }
         if (entries.isEmpty()) {
             item { Text("Tambahkan jadwal melalui opsi lanjutan pada form transaksi.") }
