@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Category
@@ -103,7 +104,7 @@ fun SettingsScreen(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Keuanganmu, tetap dalam kendalimu.",
+                text = "Pengaturan",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -111,112 +112,76 @@ fun SettingsScreen(
             )
             Text(
                 text = "Data tersimpan di perangkat ini, tanpa akun atau sinkronisasi cloud.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                color = FinanceColors.Muted,
             )
         }
 
-        SectionLabel("Tampilan")
-        SettingsCard {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Mode gelap", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Text(
-                        if (isDarkTheme) "Tema gelap aktif" else "Tema terang aktif",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(
-                    checked = isDarkTheme,
-                    onCheckedChange = onThemeChange,
-                    modifier = Modifier.semantics { contentDescription = "Mode gelap" },
-                )
-            }
+        SettingsGroup("Tampilan") {
+            SettingsSwitchRow(
+                title = "Mode gelap",
+                summary = if (isDarkTheme) "Tema gelap aktif" else "Tema terang aktif",
+                checked = isDarkTheme,
+                onCheckedChange = onThemeChange,
+            )
         }
 
-        SectionLabel("Keamanan")
-        SettingsCard {
-            MenuRow(
+        SettingsGroup("Keamanan") {
+            SettingsRow(
                 icon = Icons.Outlined.Lock,
                 title = "Kunci aplikasi",
                 summary = if (lockEnabled) "Aktif" else "Nonaktif",
-                onClick = { onOpen("settings/lock") },
-            )
+            ) { onOpen("settings/lock") }
         }
 
-        SectionLabel("Pengingat")
-        SettingsCard {
-            MenuRow(
+        SettingsGroup("Pengingat") {
+            SettingsRow(
                 icon = Icons.Outlined.Notifications,
                 title = "Pengingat tagihan",
                 summary = if (remindersEnabled) "Aktif harian" else "Nonaktif",
-                onClick = { onOpen("settings/reminders") },
-            )
+            ) { onOpen("settings/reminders") }
         }
 
-        SectionLabel("Perencanaan")
-        SettingsCard {
-            MenuRow(
+        SettingsGroup("Perencanaan") {
+            SettingsRow(
                 icon = Icons.Outlined.Savings,
                 title = "Anggaran bulanan",
                 summary = "Batas pengeluaran tiap bulan",
-                onClick = { onOpen("settings/budget") },
-            )
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 4.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-            MenuRow(
+            ) { onOpen("settings/budget") }
+            SettingsRowDivider()
+            SettingsRow(
                 icon = Icons.Outlined.Handshake,
                 title = "Hutang & piutang",
                 summary = "Pinjaman dengan tenor dan bunga",
-                onClick = { onOpen("loans") },
-            )
+            ) { onOpen("loans") }
         }
 
-        SectionLabel("Mata uang")
-        SettingsCard {
-            MenuRow(
+        SettingsGroup("Mata uang") {
+            SettingsRow(
                 icon = Icons.Outlined.CurrencyExchange,
                 title = "Kurs mata uang",
                 summary = "Kurs otomatis dan riwayat USD, SGD, EUR",
-                onClick = { onOpen("settings/rates") },
-            )
+            ) { onOpen("settings/rates") }
         }
 
-        SectionLabel("Data & cadangan")
-        SettingsCard {
-            MenuRow(
+        SettingsGroup("Data & cadangan") {
+            SettingsRow(
                 icon = Icons.Outlined.Category,
                 title = "Kategori",
                 summary = "Kelola daftar kategori",
-                onClick = { onOpen("settings/categories") },
-            )
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 4.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-            MenuRow(
+            ) { onOpen("settings/categories") }
+            SettingsRowDivider()
+            SettingsRow(
                 icon = Icons.Outlined.Backup,
                 title = "Backup & pemulihan",
                 summary = "File .kfb terenkripsi",
-                onClick = { onOpen("settings/backup") },
-            )
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 4.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-            MenuRow(
+            ) { onOpen("settings/backup") }
+            SettingsRowDivider()
+            SettingsRow(
                 icon = Icons.Outlined.TextSnippet,
                 title = "Ekspor laporan",
                 summary = "Semua transaksi ke spreadsheet",
-                onClick = { onOpen("settings/csv") },
-            )
+            ) { onOpen("settings/csv") }
         }
 
         Text(
@@ -294,9 +259,26 @@ fun SettingsScreen(
     }
 }
 
-/** Baris menu dengan ikon, judul, ringkasan status, dan chevron kanan. */
 @Composable
-private fun MenuRow(
+private fun SettingsGroup(
+    label: String,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    Column {
+        SectionLabel(label)
+        Spacer(Modifier.height(2.dp))
+        content()
+    }
+}
+
+@Composable
+private fun SettingsRowDivider() {
+    HorizontalDivider(color = FinanceColors.Line)
+}
+
+/** Satu baris pengaturan: ikon kecil, judul, ringkasan status, chevron. */
+@Composable
+private fun SettingsRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     summary: String,
@@ -306,48 +288,75 @@ private fun MenuRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick, onClickLabel = title)
-            .padding(horizontal = 4.dp, vertical = 12.dp),
+            .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp)),
+                .size(36.dp)
+                .background(FinanceColors.SurfaceRaised, RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = FinanceColors.Muted,
                 modifier = Modifier.size(19.dp),
             )
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = FinanceColors.Ink,
             )
             Text(
                 text = summary,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                color = FinanceColors.Muted,
             )
         }
+        Icon(
+            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = FinanceColors.Muted,
+        )
     }
 }
 
-/** Kartu pembungkus satu kelompok baris menu. */
 @Composable
-private fun SettingsCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp)),
+private fun SettingsSwitchRow(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        content()
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = FinanceColors.Ink,
+            )
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = FinanceColors.Muted,
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.semantics { contentDescription = title },
+        )
     }
 }
 
@@ -356,8 +365,7 @@ private fun SectionLabel(text: String) {
     Text(
         text = text.uppercase(),
         style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = 1.2.sp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        letterSpacing = 1.4.sp,
+        color = FinanceColors.Muted,
     )
 }

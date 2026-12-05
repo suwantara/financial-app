@@ -39,6 +39,12 @@ seragam dengan jeda, gerak hanya pada state tekan dan transisi layar.
 - Layar Anggaran kategori: ringkasan total (terpakai dari batas, bar, sisa) lalu baris kategori yang menampilkan terpakai/batas, bar tipis, dan status sisa atau melebihi. Kategori tanpa batas menampilkan "Belum ada batas" dan dapat diketuk. Tombol "Tetapkan batas" per kartu dihapus.
 - Dialog batas memakai judul "Batas anggaran · <kategori>" dan label rollover yang lebih jelas.
 
+## Pengaturan (revisi)
+
+- Judul layar menjadi "Pengaturan" (sebelumnya tagline). Grup tampilan sebagai daftar datar: label bagian, baris berikon kecil, ringkasan status, chevron, garis rambut; kartu pembungkus dihapus.
+- Saklar tema memakai baris yang sama tanpa ikon, sehingga status terang/gelap terbaca langsung.
+- Footer versi tetap bisa diketuk untuk memeriksa update.
+
 ## Palet
 
 Neutral dihangatkan ke arah hijau agar satu keluarga dengan limau, aksen
