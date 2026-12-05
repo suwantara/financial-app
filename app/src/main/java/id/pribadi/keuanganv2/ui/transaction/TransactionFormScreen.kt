@@ -59,13 +59,11 @@ fun TransactionFormScreen(
     transactionId: String?,
     onSaved: () -> Unit,
     viewModel: TransactionFormViewModel,
-    quickEntry: Boolean = false,
 ) {
     val type by viewModel.type.collectAsState()
     val payment by viewModel.subscriptionPayment.collectAsState()
     val scanning by viewModel.scanning.collectAsState()
     val review by viewModel.review.collectAsState()
-    val amountRevision by viewModel.amountRevision.collectAsState()
     var camera by remember { mutableStateOf(false) }
     val pickForScan = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
@@ -151,47 +149,6 @@ fun TransactionFormScreen(
             )
         }
 
-        if (!isEditing) {
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = { camera = true }, enabled = !scanning && !isBusy) { Text("Pindai struk") }
-                TextButton(
-                    onClick = {
-                        pickForScan.launch(androidx.activity.result.PickVisualMediaRequest(
-                            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
-                        ))
-                    },
-                    enabled = !scanning && !isBusy,
-                ) { Text("Pilih galeri") }
-                TextButton(onClick = { pickPdfForScan.launch(arrayOf("application/pdf")) }, enabled = !scanning && !isBusy) {
-                    Text("Pindai PDF")
-                }
-            }
-            if (scanning) Text("Memindai dokumen…", style = MaterialTheme.typography.labelMedium)
-            if (payment != null) {
-                Text("Simpan untuk mencatat pelunasan dan memajukan jadwal tagihan.", style = MaterialTheme.typography.labelMedium)
-            }
-        }
-
-        if (!viewModel.isTypeLocked) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(16.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                TypeButton("Pengeluaran", TransactionType.EXPENSE, type == TransactionType.EXPENSE, Modifier.weight(1f)) {
-                    viewModel.setType(TransactionType.EXPENSE)
-                }
-                TypeButton("Pemasukan", TransactionType.INCOME, type == TransactionType.INCOME, Modifier.weight(1f)) {
-                    viewModel.setType(TransactionType.INCOME)
-                }
-                TypeButton("Transfer", TransactionType.TRANSFER, type == TransactionType.TRANSFER, Modifier.weight(1f)) {
-                    viewModel.setType(TransactionType.TRANSFER)
-                }
-            }
-        }
-
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "Nominal",
@@ -205,10 +162,6 @@ fun TransactionFormScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
-            } else if (quickEntry) {
-                androidx.compose.runtime.key(amountRevision) {
-                    AmountKeypad(amount, enabled = !isBusy, onAmountChange = viewModel::onAmountChange)
-                }
             } else {
                 val (amountField, onAmountFieldChange) = rememberMaskedField(
                     value = amount,
@@ -247,6 +200,47 @@ fun TransactionFormScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+
+        if (!viewModel.isTypeLocked) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(16.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                TypeButton("Pengeluaran", TransactionType.EXPENSE, type == TransactionType.EXPENSE, Modifier.weight(1f)) {
+                    viewModel.setType(TransactionType.EXPENSE)
+                }
+                TypeButton("Pemasukan", TransactionType.INCOME, type == TransactionType.INCOME, Modifier.weight(1f)) {
+                    viewModel.setType(TransactionType.INCOME)
+                }
+                TypeButton("Transfer", TransactionType.TRANSFER, type == TransactionType.TRANSFER, Modifier.weight(1f)) {
+                    viewModel.setType(TransactionType.TRANSFER)
+                }
+            }
+        }
+
+        if (!isEditing) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { camera = true }, enabled = !scanning && !isBusy) { Text("Pindai struk") }
+                TextButton(
+                    onClick = {
+                        pickForScan.launch(androidx.activity.result.PickVisualMediaRequest(
+                            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                        ))
+                    },
+                    enabled = !scanning && !isBusy,
+                ) { Text("Pilih galeri") }
+                TextButton(onClick = { pickPdfForScan.launch(arrayOf("application/pdf")) }, enabled = !scanning && !isBusy) {
+                    Text("Pindai PDF")
+                }
+            }
+            if (scanning) Text("Memindai dokumen…", style = MaterialTheme.typography.labelMedium)
+            if (payment != null) {
+                Text("Simpan untuk mencatat pelunasan dan memajukan jadwal tagihan.", style = MaterialTheme.typography.labelMedium)
             }
         }
 

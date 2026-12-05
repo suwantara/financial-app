@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.outlined.Receipt
@@ -652,7 +653,9 @@ fun FinanceApp(
             }
         }
         ModalBottomSheet(onDismissRequest = { if (!busy) close() }) {
-            TransactionFormScreen(null, null, close, form, quickEntry = true)
+            Box(Modifier.fillMaxSize().imePadding()) {
+                TransactionFormScreen(null, null, close, form)
+            }
         }
     }
 }

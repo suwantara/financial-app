@@ -53,6 +53,12 @@ seragam dengan jeda, gerak hanya pada state tekan dan transisi layar.
 
 - Tombol "+" di tengah navbar dan aksi cepat Masuk/Keluar/Transfer di Beranda kini membuka bottom sheet form cepat yang sama (keypad nominal, pindai struk/PDF, kategori, dompet, tanggal). Bedanya hanya: dari aksi cepat tipenya sudah terpilih dan terkunci; dari "+" tipe bisa dipilih di dalam sheet. Form layar penuh tetap dipakai untuk mengubah transaksi lama.
 
+## Form cepat tanpa kalkulator
+
+- Keypad kalkulator di bottom sheet dihapus; nominal memakai field Rp dengan keyboard angka sistem, sama seperti form penuh.
+- Urutan form: judul, Nominal, pemilih tipe (bila tidak terkunci), lalu pindai struk/galeri/PDF. Nominal berada paling atas sehingga tetap terlihat saat keyboard terbuka.
+- Hasil: sheet bersih, tanpa tombol-tombol besar, dan field aktif tidak tertutup keyboard.
+
 ## Palet
 
 Neutral dihangatkan ke arah hijau agar satu keluarga dengan limau, aksen
