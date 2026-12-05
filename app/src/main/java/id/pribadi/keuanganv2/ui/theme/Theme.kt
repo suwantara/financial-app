@@ -12,8 +12,8 @@ import androidx.compose.ui.unit.dp
 
 private fun FinancePalette.toColorScheme(dark: Boolean) =
     (if (dark) darkColorScheme() else lightColorScheme()).copy(
-        primary = Accent,
-        onPrimary = OnAccent,
+        primary = AccentFill,
+        onPrimary = OnAccentFill,
         primaryContainer = AccentSoft,
         onPrimaryContainer = if (dark) Accent else Ink,
         secondary = Lavender,

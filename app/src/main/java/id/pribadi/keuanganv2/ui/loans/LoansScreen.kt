@@ -108,8 +108,8 @@ fun LoansScreen(
             onClick = onCreate,
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = FinanceColors.Accent,
-                contentColor = FinanceColors.OnAccent,
+                containerColor = FinanceColors.AccentFill,
+                contentColor = FinanceColors.OnAccentFill,
             ),
             modifier = Modifier.height(52.dp),
         ) {
@@ -376,8 +376,8 @@ private fun LoanCard(
                     onClick = { confirmPay = true },
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = FinanceColors.Accent,
-                        contentColor = FinanceColors.OnAccent,
+                        containerColor = FinanceColors.AccentFill,
+                        contentColor = FinanceColors.OnAccentFill,
                     ),
                     modifier = Modifier
                         .weight(1f)

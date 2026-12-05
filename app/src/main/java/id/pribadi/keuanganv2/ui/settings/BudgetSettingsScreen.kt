@@ -138,8 +138,8 @@ fun BudgetSettingsScreen(onBack: () -> Unit) {
                 },
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = FinanceColors.Accent,
-                    contentColor = FinanceColors.OnAccent,
+                    containerColor = FinanceColors.AccentFill,
+                    contentColor = FinanceColors.OnAccentFill,
                 ),
                 modifier = Modifier
                     .weight(1f)

@@ -17,6 +17,8 @@ internal class FinancePalette(
     val AccentSoft: Color,
     val AccentDeep: Color,
     val OnAccent: Color,
+    val AccentFill: Color,
+    val OnAccentFill: Color,
     val Income: Color,
     val IncomeMark: Color,
     val IncomeContainer: Color,
@@ -57,6 +59,8 @@ internal val LightPalette = FinancePalette(
     AccentSoft = Color(0xFFEAF5B8),
     AccentDeep = Color(0xFFB9F55A),
     OnAccent = Color(0xFF14170C),
+    AccentFill = Color(0xFFB9F55A),
+    OnAccentFill = Color(0xFF14170C),
     Income = Color(0xFF4C6B00),
     IncomeMark = Color(0xFF6F8F00),
     IncomeContainer = Color(0xFFECF6CB),
@@ -92,6 +96,8 @@ internal val DarkPalette = FinancePalette(
     AccentSoft = Color(0xFF26311A),
     AccentDeep = Color(0xFF35451F),
     OnAccent = Color(0xFF14170C),
+    AccentFill = Color(0xFFB9F55A),
+    OnAccentFill = Color(0xFF14170C),
     Income = Color(0xFFB9F55A),
     IncomeMark = Color(0xFFB9F55A),
     IncomeContainer = Color(0xFF26311A),
@@ -128,6 +134,8 @@ object FinanceColors {
     val AccentSoft: Color @Composable get() = LocalFinancePalette.current.AccentSoft
     val AccentDeep: Color @Composable get() = LocalFinancePalette.current.AccentDeep
     val OnAccent: Color @Composable get() = LocalFinancePalette.current.OnAccent
+    val AccentFill: Color @Composable get() = LocalFinancePalette.current.AccentFill
+    val OnAccentFill: Color @Composable get() = LocalFinancePalette.current.OnAccentFill
     val Income: Color @Composable get() = LocalFinancePalette.current.Income
     val IncomeMark: Color @Composable get() = LocalFinancePalette.current.IncomeMark
     val IncomeContainer: Color @Composable get() = LocalFinancePalette.current.IncomeContainer

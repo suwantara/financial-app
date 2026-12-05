@@ -2,6 +2,7 @@ package id.pribadi.keuanganv2.ui.wallet
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.TrendingUp
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -68,8 +73,6 @@ import id.pribadi.keuanganv2.ui.theme.FinanceColors
 import id.pribadi.keuanganv2.util.formatAccountNumberDisplay
 import id.pribadi.keuanganv2.util.maskAccountNumber
 import kotlinx.coroutines.delay
-
-private const val CARD_PEEK_DP = 14
 
 private data class CopiedKey(val accountId: String, val field: String)
 
@@ -122,8 +125,8 @@ fun WalletScreen(
             enabled = !state.isLoading,
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = FinanceColors.Accent,
-                contentColor = FinanceColors.OnAccent,
+                containerColor = FinanceColors.AccentFill,
+                contentColor = FinanceColors.OnAccentFill,
             ),
             modifier = Modifier.height(56.dp),
         ) {
@@ -212,9 +215,11 @@ fun WalletScreen(
                 }
 
                 deleteError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    state.accounts.forEachIndexed { index, account ->
-                        val previousCollapsed = index > 0 && expandedId != state.accounts[index - 1].id
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    state.accounts.forEach { account ->
                         WalletCard(
                             account = account,
                             balance = state.balances[account.id] ?: 0,
@@ -234,11 +239,7 @@ fun WalletScreen(
                                 adjusting = account.id
                             },
                             onDelete = { deleting = account.id },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                // Kartu terlipat menyusup 14 px ke kartu
-                                // sebelumnya; kartu terbuka beri jarak normal.
-                                .offset(y = if (previousCollapsed) (-CARD_PEEK_DP).dp else 0.dp),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
@@ -310,15 +311,19 @@ private fun WalletCard(
 ) {
     val isCard = account.type == WalletAccountType.CARD
     val isBank = account.type == WalletAccountType.BANK
-    val tileBackground = when {
+    val container = when {
         isCard -> FinanceColors.NegativeSoft
-        isBank -> FinanceColors.LavenderSoft
-        else -> FinanceColors.AccentSoft
+        isBank -> FinanceColors.AccentSoft
+        account.type == WalletAccountType.CASH -> FinanceColors.SurfaceRaised
+        account.type == WalletAccountType.INVESTMENT -> FinanceColors.WarningContainer
+        else -> FinanceColors.LavenderSoft
     }
-    val tileTint = when {
+    val accent = when {
         isCard -> FinanceColors.Negative
-        isBank -> FinanceColors.Lavender
-        else -> FinanceColors.Accent
+        isBank -> FinanceColors.Accent
+        account.type == WalletAccountType.CASH -> FinanceColors.Muted
+        account.type == WalletAccountType.INVESTMENT -> FinanceColors.Warning
+        else -> FinanceColors.Lavender
     }
     val badge = when {
         isCard -> account.cardNetwork?.uppercase() ?: "KARTU"
@@ -327,6 +332,14 @@ private fun WalletCard(
         account.type == WalletAccountType.INVESTMENT -> "INVESTASI"
         else -> "E-WALLET"
     }
+    val icon = when {
+        isCard -> Icons.Filled.CreditCard
+        isBank -> Icons.Filled.Business
+        account.type == WalletAccountType.CASH -> Icons.Outlined.Payments
+        account.type == WalletAccountType.INVESTMENT -> Icons.Outlined.TrendingUp
+        else -> Icons.Filled.Wallet
+    }
+    val radius = if (isCard || isBank) 20.dp else 16.dp
     val numberShown = if (numbersVisible) {
         formatAccountNumberDisplay(account.accountNumber)
     } else {
@@ -336,75 +349,71 @@ private fun WalletCard(
     Column(
         modifier = modifier
             .clickable(onClick = onToggleExpand, onClickLabel = "Buka kartu ${account.name}")
-            .background(
-                if (expanded) FinanceColors.Surface else MaterialTheme.colorScheme.surfaceContainerHighest,
-                RoundedCornerShape(20.dp),
-            )
-            // Kartu terlipat: 14 px bawahnya adalah zona tumpukan dekoratif
-            // yang tertutup kartu berikutnya; kartu terbuka beri jarak 12 px.
-            .padding(
-                top = 17.dp,
-                start = 17.dp,
-                end = 17.dp,
-                bottom = if (expanded) 31.dp else 17.dp + CARD_PEEK_DP.dp,
-            ),
+            .background(container, RoundedCornerShape(radius))
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .background(tileBackground, RoundedCornerShape(12.dp)),
+                    .border(1.5.dp, accent, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = when {
-                        isCard -> Icons.Filled.CreditCard
-                        isBank -> Icons.Filled.Business
-                        else -> Icons.Filled.Wallet
-                    },
+                    imageVector = icon,
                     contentDescription = null,
-                    tint = tileTint,
+                    tint = accent,
                     modifier = Modifier.size(20.dp),
                 )
             }
-            Column(
+            Text(
+                text = account.name,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = account.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    letterSpacing = (-0.2).sp,
-                    maxLines = 1,
-                )
-                Text(
-                    text = badge,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = FinanceColors.Ink,
+                letterSpacing = (-0.2).sp,
+                maxLines = 1,
+            )
+            Text(
+                text = badge,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.8.sp,
+                color = accent,
+                modifier = Modifier
+                    .background(FinanceColors.Surface.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            )
             Icon(
                 imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = FinanceColors.Muted,
             )
         }
 
-        Text(text = formatMoney(balance, account.currencyCode), style = MaterialTheme.typography.titleMedium)
-        if (account.accountNumber.isNotBlank()) Text(
-            text = numberShown,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 1.5.sp,
-            color = MaterialTheme.colorScheme.onSurface,
+        Text(
+            text = formatMoney(balance, account.currencyCode),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = FinanceColors.Ink,
         )
+        if (account.accountNumber.isNotBlank()) {
+            Text(
+                text = numberShown,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 1.5.sp,
+                color = FinanceColors.Ink,
+            )
+        }
 
         if (expanded) {
+            HorizontalDivider(color = FinanceColors.Line)
             if (account.ownerName.isNotBlank()) CopyRow(
                 label = "Nama pemilik",
                 value = account.ownerName,

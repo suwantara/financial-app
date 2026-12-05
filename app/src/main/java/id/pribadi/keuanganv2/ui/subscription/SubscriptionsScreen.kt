@@ -76,8 +76,8 @@ fun SubscriptionsScreen(
             enabled = !state.isLoading,
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = FinanceColors.Accent,
-                contentColor = FinanceColors.OnAccent,
+                containerColor = FinanceColors.AccentFill,
+                contentColor = FinanceColors.OnAccentFill,
             ),
             modifier = Modifier.height(56.dp),
         ) {
@@ -324,8 +324,8 @@ private fun SubscriptionCard(
                     onClick = onPay,
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = FinanceColors.Accent,
-                        contentColor = FinanceColors.OnAccent,
+                        containerColor = FinanceColors.AccentFill,
+                        contentColor = FinanceColors.OnAccentFill,
                     ),
                     modifier = Modifier.height(48.dp).weight(1f),
                 ) {

@@ -557,8 +557,8 @@ private fun GoalEditor(
                 enabled = valid,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = FinanceColors.Accent,
-                    contentColor = FinanceColors.OnAccent,
+                    containerColor = FinanceColors.AccentFill,
+                    contentColor = FinanceColors.OnAccentFill,
                 ),
             ) { Text("Simpan", fontWeight = FontWeight.Bold) }
         },

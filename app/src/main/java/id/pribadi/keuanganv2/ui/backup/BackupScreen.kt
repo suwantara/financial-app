@@ -96,8 +96,8 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit = {}) {
                 enabled = !state.isExporting,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = FinanceColors.Accent,
-                    contentColor = FinanceColors.OnAccent,
+                    containerColor = FinanceColors.AccentFill,
+                    contentColor = FinanceColors.OnAccentFill,
                 ),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
@@ -187,7 +187,7 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit = {}) {
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = FinanceColors.Negative,
-                        contentColor = FinanceColors.OnAccent,
+                        contentColor = FinanceColors.OnAccentFill,
                     ),
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                 ) {
