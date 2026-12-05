@@ -4,7 +4,12 @@
 
 Tampilan terang memakai putih sebagai warna utama, teks hitam sebagai warna sekunder, dan hijau neon untuk penekanan serta tindakan utama. Tampilan gelap memakai kanvas hitam arang dan permukaan abu gelap; aksen neon tetap dipakai untuk menjaga identitas dan fokus. Teks di atas aksen neon memakai hitam agar tetap terbaca. Warna merah menandai arus keluar dan warna kuning menandai peringatan. Label, tanda nominal, dan legenda tetap menyampaikan makna tanpa bergantung pada warna.
 
-Palet Compose terpusat di `ui/theme/Color.kt` dan dipetakan ke peran Material 3 di `ui/theme/Theme.kt`. Gunakan token warna komponen hanya bila dibutuhkan, seperti pasangan warna kartu saldo dan seri grafik pengeluaran.
+Palet Compose terpusat di `app/src/main/java/id/pribadi/keuanganv2/ui/theme/Color.kt` dan dipetakan ke peran Material 3 di `Theme.kt`.
+
+- Aksen terisi memakai `AccentFill`/`OnAccentFill` (limau dengan tinta gelap di kedua tema) lewat `primary`/`onPrimary`; `Accent` tetap untuk teks dan ikon aksen pada kanvas terang.
+- Batas kontrol memakai `LineStrong` (kontras non-teks minimal 3:1); `Line` hanya untuk pemisah.
+- `SpendingChart` tinggal di dalam palet agar segmen donat kontras di mode terang dan gelap.
+- Kartu dompet memakai permukaan per jenis: bank limau, e-wallet lavender, kartu koral, tunai netral, investasi amber.
 
 Pengguna dapat mengganti mode terang/gelap dari Pengaturan → Tampilan. Tanpa pilihan tersimpan, aplikasi mengikuti tema perangkat; pilihan pengguna disimpan lokal dan diterapkan ke seluruh layar serta ikon system bar.
 
@@ -14,7 +19,9 @@ Kurs referensi IDR untuk USD, SGD, dan EUR diperbarui saat aplikasi dibuka dan d
 
 ## Tipografi dan ukuran
 
-Inter dipakai di seluruh aplikasi. Angka menggunakan tabular figures. Nominal saldo utama memakai 32 sp, judul bagian 20 sp, teks transaksi 15 sp, dan metadata 12 sp. Pertahankan area sentuh minimal 48 dp dan biarkan teks serta nominal membungkus bila ruang menyempit.
+Inter dipakai di seluruh aplikasi. Angka menggunakan tabular figures. Nominal saldo utama memakai 36 sp, judul layar 22-28 sp, judul bagian 16 sp, teks badan 15 sp, dan label 12 sp. Pertahankan area sentuh minimal 48 dp dan biarkan teks serta nominal membungkus bila ruang menyempit.
+
+Komponen mengikuti Ledger v2: Beranda tanpa blok limau penuh (angka saldo sebagai fokus), daftar datar bergrup dengan chevron, ringkasan berharis, dan form yang menaruh Nominal paling atas agar terlihat saat keyboard terbuka.
 
 Gunakan margin layar 20 dp, jarak antarbagian 16 dp dan jarak rapat 4–8 dp. Radius mengikuti skala Material 3 Kendali 8, 12, 16, 20, dan 24 dp. Gunakan permukaan atau pembatas tipis untuk menandai kelompok.
 
