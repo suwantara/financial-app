@@ -45,6 +45,10 @@ seragam dengan jeda, gerak hanya pada state tekan dan transisi layar.
 - Saklar tema memakai baris yang sama tanpa ikon, sehingga status terang/gelap terbaca langsung.
 - Footer versi tetap bisa diketuk untuk memeriksa update.
 
+## Deduplikasi menu
+
+- Grup "Perencanaan" di Pengaturan dihapus karena menduplikasi tab Anggaran: anggaran bulanan kini hanya lewat Anggaran → Batas total, dan utang & piutang hanya lewat Anggaran → Rutin. Pengaturan fokus pada preferensi aplikasi: tampilan, keamanan, pengingat, mata uang, data.
+
 ## Palet
 
 Neutral dihangatkan ke arah hijau agar satu keluarga dengan limau, aksen

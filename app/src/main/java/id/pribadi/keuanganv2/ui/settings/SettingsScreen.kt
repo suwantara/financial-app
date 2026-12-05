@@ -25,9 +25,7 @@ import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.TextSnippet
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -140,20 +138,6 @@ fun SettingsScreen(
                 title = "Pengingat tagihan",
                 summary = if (remindersEnabled) "Aktif harian" else "Nonaktif",
             ) { onOpen("settings/reminders") }
-        }
-
-        SettingsGroup("Perencanaan") {
-            SettingsRow(
-                icon = Icons.Outlined.Savings,
-                title = "Anggaran bulanan",
-                summary = "Batas pengeluaran tiap bulan",
-            ) { onOpen("settings/budget") }
-            SettingsRowDivider()
-            SettingsRow(
-                icon = Icons.Outlined.Handshake,
-                title = "Hutang & piutang",
-                summary = "Pinjaman dengan tenor dan bunga",
-            ) { onOpen("loans") }
         }
 
         SettingsGroup("Mata uang") {
