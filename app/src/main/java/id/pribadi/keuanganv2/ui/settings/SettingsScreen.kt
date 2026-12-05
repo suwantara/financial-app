@@ -135,7 +135,7 @@ fun SettingsScreen(
         SettingsGroup("Pengingat") {
             SettingsRow(
                 icon = Icons.Outlined.Notifications,
-                title = "Pengingat tagihan",
+                title = "Pengingat langganan",
                 summary = if (remindersEnabled) "Aktif harian" else "Nonaktif",
             ) { onOpen("settings/reminders") }
         }
@@ -164,7 +164,7 @@ fun SettingsScreen(
             SettingsRow(
                 icon = Icons.Outlined.TextSnippet,
                 title = "Ekspor laporan",
-                summary = "Semua transaksi ke spreadsheet",
+                summary = "Ekspor ke CSV atau Excel (.xlsx)",
             ) { onOpen("settings/csv") }
         }
 

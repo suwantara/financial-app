@@ -39,7 +39,7 @@ fun CsvExportScreen(onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsSubHeader("Ekspor laporan", onBack)
-        Text("Pilih format untuk menyimpan laporan transaksi ke lokasi yang Anda pilih.")
+        Text("Pilih format laporan untuk disimpan ke perangkatmu.")
         ReportFormat.entries.forEach { format ->
             val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(format.mime)) { uri ->
                 if (uri != null) {
@@ -71,7 +71,7 @@ fun CsvExportScreen(onBack: () -> Unit) {
                 enabled = !exporting,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (format == ReportFormat.EXCEL) "Excel (.xlsx)" else format.name)
+                Text(if (format == ReportFormat.EXCEL) "Excel (.xlsx)" else "CSV (.csv)")
             }
         }
         if (message.isNotEmpty()) {

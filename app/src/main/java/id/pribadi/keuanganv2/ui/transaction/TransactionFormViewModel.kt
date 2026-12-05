@@ -190,7 +190,7 @@ class TransactionFormViewModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                _error.value = "Dokumen belum dapat dipindai. Anda dapat mengisi transaksi secara manual."
+                _error.value = "Dokumen belum dapat dipindai. Kamu bisa mengisi transaksi secara manual."
             } finally {
                 _scanning.value = false
             }

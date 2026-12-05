@@ -87,7 +87,7 @@ fun ReminderSettingsScreen(onBack: () -> Unit) {
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SettingsSubHeader(title = "Pengingat tagihan", onBack = onBack)
+        SettingsSubHeader(title = "Pengingat langganan", onBack = onBack)
 
         Text(
             text = "Notifikasi harian H-3 untuk langganan aktif yang jatuh tempo. Cek berjalan otomatis setiap hari.",

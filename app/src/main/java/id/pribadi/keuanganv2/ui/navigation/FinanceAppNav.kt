@@ -352,6 +352,7 @@ fun FinanceApp(
                         onPaySubscription = { id -> navController.navigate("subscription/$id/pay") },
                         onSeeAllHistory = { navController.navigate("history") { launchSingleTop = true } },
                         onOpenWallets = { navController.navigate("wallet") },
+                        onOpenSettings = { navController.navigate("settings") },
                     )
                 }
             }

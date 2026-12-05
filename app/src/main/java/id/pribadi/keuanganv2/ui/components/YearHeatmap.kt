@@ -208,7 +208,7 @@ fun YearHeatmap(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = "Sedikit",
+                    text = "Kecil",
                     style = labelStyle,
                     modifier = Modifier.padding(end = 2.dp),
                 )
@@ -221,7 +221,7 @@ fun YearHeatmap(
                     }
                 }
                 Text(
-                    text = "Sering",
+                    text = "Besar",
                     style = labelStyle,
                     modifier = Modifier.padding(start = 2.dp),
                 )

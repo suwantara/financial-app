@@ -204,7 +204,7 @@ fun CategorySettingsScreen(onBack: () -> Unit) {
                     }
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant,
-                        modifier = Modifier.padding(start = 48.dp),
+                        modifier = Modifier,
                     )
                 }
             }

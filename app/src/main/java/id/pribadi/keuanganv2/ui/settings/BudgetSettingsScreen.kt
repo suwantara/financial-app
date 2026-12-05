@@ -126,7 +126,7 @@ fun BudgetSettingsScreen(onBack: () -> Unit) {
                 onClick = {
                     val parsed = parseRupiahInput(input)
                     if (parsed == null) {
-                        error = "Masukkan nominal anggaran yang valid, minimal Rp 1."
+                        error = "Masukkan nominal minimal Rp 1."
                     } else {
                         scope.launch {
                             repository.setMonthlyBudget(parsed)

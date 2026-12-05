@@ -108,7 +108,7 @@ fun WalletScreen(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Dompet.",
+                text = "Dompet",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -203,7 +203,7 @@ fun WalletScreen(
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
-                            text = if (numbersVisible) "Sembunyikan nomor" else "Tampilkan nomor",
+                            text = if (numbersVisible) "Sembunyikan nomor rekening" else "Lihat nomor rekening",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -461,7 +461,7 @@ private fun WalletCard(
                 if (account.id != HISTORY_WALLET_ID) OutlinedButton(
                     onClick = onDelete,
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, FinanceColors.NegativeSoft),
+                    border = BorderStroke(1.dp, FinanceColors.Negative.copy(alpha = 0.5f)),
                     modifier = Modifier.height(48.dp).weight(1f),
                 ) {
                     Icon(Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(15.dp), tint = FinanceColors.Negative)
@@ -503,7 +503,7 @@ private fun CopyRow(
         Row(
             modifier = Modifier
                 .clickable(onClick = onCopy, onClickLabel = copyLabel)
-                .background(FinanceColors.SurfaceMuted, RoundedCornerShape(12.dp))
+                .background(FinanceColors.Surface.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),

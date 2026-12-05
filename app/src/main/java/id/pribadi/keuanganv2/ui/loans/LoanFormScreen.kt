@@ -85,7 +85,7 @@ fun LoanFormScreen(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TypeSegment(
-                    label = "Hutang",
+                    label = "Utang",
                     hint = "Saya berutang",
                     selected = state.type == LoanType.HUTANG,
                     modifier = Modifier.weight(1f),
@@ -371,9 +371,9 @@ fun LoanFormScreen(
                     )
                     Text(
                         text = if (state.type == LoanType.HUTANG) {
-                            "Uang masuk ${formatRupiah(parseRupiahInput(state.principal) ?: 0L)} ke saldo (kredit)"
+                            "Uang masuk ${formatRupiah(parseRupiahInput(state.principal) ?: 0L)} menambah saldo dompet"
                         } else {
-                            "Uang keluar ${formatRupiah(parseRupiahInput(state.principal) ?: 0L)} dari saldo (debit)"
+                            "Uang keluar ${formatRupiah(parseRupiahInput(state.principal) ?: 0L)} mengurangi saldo dompet"
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -402,7 +402,7 @@ fun LoanFormScreen(
             OutlinedButton(
                 onClick = { showDeleteConfirm = true },
                 shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, FinanceColors.NegativeSoft),
+                border = androidx.compose.foundation.BorderStroke(1.dp, FinanceColors.Negative.copy(alpha = 0.5f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),

@@ -196,7 +196,7 @@ fun TransactionFormScreen(
                     )
                 }
                 Text(
-                    text = "Gunakan angka bulat, misalnya 25.000.",
+                    text = "Ketik angka saja, pemisah ribuan muncul otomatis.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -592,7 +592,7 @@ fun TransactionFormScreen(
                 onClick = { showDeleteDialog = true },
                 enabled = !isBusy,
                 shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, FinanceColors.NegativeSoft),
+                border = androidx.compose.foundation.BorderStroke(1.dp, FinanceColors.Negative.copy(alpha = 0.5f)),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
                 Text(

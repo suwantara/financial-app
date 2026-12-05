@@ -262,6 +262,7 @@ private fun BudgetEditor(
 ) {
     var amount by rememberSaveable(category.id) { mutableStateOf(existing?.amountLimit?.let { formatAmountInput(it.toString()) }.orEmpty()) }
     var rollover by rememberSaveable(category.id) { mutableStateOf(existing?.isRollover ?: false) }
+    var confirmDeactivate by rememberSaveable(category.id) { mutableStateOf(false) }
     val parsed = parseRupiahInput(amount)
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -284,12 +285,28 @@ private fun BudgetEditor(
         },
         dismissButton = {
             if (existing != null && existing.amountLimit > 0) {
-                TextButton(onClick = { onSave(0, false) }) { Text("Nonaktifkan") }
+                TextButton(onClick = { confirmDeactivate = true }) { Text("Nonaktifkan") }
             } else {
                 TextButton(onClick = onDismiss) { Text("Batal") }
             }
         },
     )
+    if (confirmDeactivate) {
+        AlertDialog(
+            onDismissRequest = { confirmDeactivate = false },
+            title = { Text("Nonaktifkan batas ${category.name}?") },
+            text = { Text("Pengeluaran tetap tercatat, tetapi tidak lagi diukur terhadap batas kategori ini.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDeactivate = false
+                    onSave(0, false)
+                }) { Text("Nonaktifkan", color = FinanceColors.Negative) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeactivate = false }) { Text("Batal") }
+            },
+        )
+    }
 }
 
 @Composable

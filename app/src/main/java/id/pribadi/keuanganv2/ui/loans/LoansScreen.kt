@@ -75,7 +75,7 @@ fun LoansScreen(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Hutang & piutang.",
+                text = "Utang & piutang",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -90,7 +90,7 @@ fun LoansScreen(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SummaryCard(
-                label = "Hutang",
+                label = "Utang",
                 hint = "Saya harus membayar",
                 amountRupiah = hutangSisa,
                 amountColor = FinanceColors.Negative,
@@ -134,7 +134,7 @@ fun LoansScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 "all" to "Semua",
-                LoanType.HUTANG to "Hutang",
+                LoanType.HUTANG to "Utang",
                 LoanType.PIUTANG to "Piutang",
             ).forEach { (value, label) ->
                 FilterChipSmall(
@@ -300,7 +300,7 @@ private fun LoanCard(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "${if (isHutang) "HUTANG" else "PIUTANG"} · ${loan.counterparty}",
+                    text = "${if (isHutang) "UTANG" else "PIUTANG"} · ${loan.counterparty}",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp,

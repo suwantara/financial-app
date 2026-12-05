@@ -221,7 +221,7 @@ private fun LockGate(onUnlocked: () -> Unit) {
             },
         )
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Buka Keuangan V2")
+            .setTitle("Buka Kendali")
             .setSubtitle("Gunakan sidik jari atau kunci layar perangkat")
             .setAllowedAuthenticators(authenticators)
             .build()
@@ -242,7 +242,7 @@ private fun LockGate(onUnlocked: () -> Unit) {
             modifier = Modifier.size(48.dp),
         )
         Text(
-            text = "Keuangan V2 terkunci",
+            text = "Kendali terkunci",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
