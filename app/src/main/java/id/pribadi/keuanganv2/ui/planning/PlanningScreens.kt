@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -293,35 +295,40 @@ internal fun SavingsGoalsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var showEditor by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<SavingsGoalEntity?>(null) }
-    LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+    ) {
         item { SettingsSubHeader("Target tabungan", onBack) }
+        item { Spacer(Modifier.height(12.dp)) }
         item {
-            TextButton(onClick = { editing = null; showEditor = true }) { Text("Buat target") }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "TARGET AKTIF",
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.4.sp,
+                    color = FinanceColors.Muted,
+                )
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { editing = null; showEditor = true }) {
+                    Text("Buat target", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+        if (goals.isEmpty()) {
+            item {
+                Text(
+                    "Belum ada target tabungan. Tentukan nominal dan tanggalnya, lalu catat setoranmu.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = FinanceColors.Muted,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
         }
         items(goals, key = { it.id }) { goal ->
-            Column(
-                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(goal.name, style = MaterialTheme.typography.titleMedium)
-                Text("${formatRupiah(goal.currentAmount)} dari ${formatRupiah(goal.targetAmount)}")
-                val remaining = goal.targetAmount - goal.currentAmount
-                if (remaining <= 0) {
-                    Text("Target tercapai", color = FinanceColors.Income)
-                } else {
-                    val date = goal.targetDate?.let(LocalDate::parse)
-                    val today = LocalDate.now()
-                    if (date != null && date.isAfter(today)) {
-                        val days = ChronoUnit.DAYS.between(today, date)
-                        val monthCount = ChronoUnit.MONTHS.between(YearMonth.from(today), YearMonth.from(date)).coerceAtLeast(1)
-                        val daily = remaining.toBigDecimal().divide(days.toBigDecimal(), 0, RoundingMode.CEILING).longValueExact()
-                        val monthly = remaining.toBigDecimal().divide(monthCount.toBigDecimal(), 0, RoundingMode.CEILING).longValueExact()
-                        Text("Saran ${formatRupiah(daily)} / hari atau ${formatRupiah(monthly)} / bulan")
-                    }
-                    goal.targetDate?.let { Text("Target ${formatDateInput(it)}") }
-                }
-                TextButton(onClick = { editing = goal; showEditor = true }) { Text("Ubah target") }
-            }
+            SavingsGoalRow(goal) { editing = goal; showEditor = true }
+            HorizontalDivider(color = FinanceColors.Line)
         }
     }
 
@@ -340,6 +347,82 @@ internal fun SavingsGoalsScreen(onBack: () -> Unit) {
 }
 
 @Composable
+private fun SavingsGoalRow(goal: SavingsGoalEntity, onClick: () -> Unit) {
+    val progressPercent = percentOf(goal.currentAmount, goal.targetAmount).coerceIn(0, 100)
+    val done = goal.targetAmount > 0 && goal.currentAmount >= goal.targetAmount
+    val remaining = (goal.targetAmount - goal.currentAmount).coerceAtLeast(0)
+
+    Column(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                goal.name,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = FinanceColors.Ink,
+            )
+            Text(
+                if (done) "Tercapai" else "$progressPercent%",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (done) FinanceColors.Income else FinanceColors.Ink,
+            )
+            androidx.compose.material3.Icon(
+                imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.padding(start = 4.dp).size(16.dp),
+                tint = FinanceColors.Muted,
+            )
+        }
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(formatRupiah(goal.currentAmount), style = MaterialTheme.typography.titleLarge, color = FinanceColors.Ink)
+            Text(
+                "dari ${formatRupiah(goal.targetAmount)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = FinanceColors.Muted,
+                modifier = Modifier.padding(bottom = 3.dp),
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(8.dp).background(FinanceColors.SurfaceRaised, CircleShape)) {
+            Box(
+                Modifier
+                    .fillMaxWidth(progressPercent.toFloat() / 100f)
+                    .height(8.dp)
+                    .background(if (done) FinanceColors.Income else FinanceColors.Accent, CircleShape),
+            )
+        }
+        Text(
+            if (done) "Target tercapai. Pertimbangkan target baru." else "Sisa ${formatRupiah(remaining)}",
+            style = MaterialTheme.typography.labelMedium,
+            color = if (done) FinanceColors.Income else FinanceColors.Muted,
+        )
+        val date = goal.targetDate?.let(LocalDate::parse)
+        val today = LocalDate.now()
+        if (!done && date != null && date.isAfter(today)) {
+            val days = ChronoUnit.DAYS.between(today, date)
+            val monthCount = ChronoUnit.MONTHS.between(YearMonth.from(today), YearMonth.from(date)).coerceAtLeast(1)
+            val monthly = remaining.toBigDecimal().divide(monthCount.toBigDecimal(), 0, RoundingMode.CEILING).longValueExact()
+            Text(
+                "Target ${formatDateInput(goal.targetDate)} · saran ${formatRupiah(monthly)}/bulan",
+                style = MaterialTheme.typography.labelSmall,
+                color = FinanceColors.Muted,
+            )
+        } else {
+            goal.targetDate?.let {
+                Text(
+                    "Target ${formatDateInput(it)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = FinanceColors.Muted,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun GoalEditor(
     goal: SavingsGoalEntity?,
     onDismiss: () -> Unit,
@@ -347,8 +430,8 @@ private fun GoalEditor(
     onDelete: (String) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(goal?.name.orEmpty()) }
-    var target by rememberSaveable { mutableStateOf(goal?.targetAmount?.toString().orEmpty()) }
-    var saved by rememberSaveable { mutableStateOf(goal?.currentAmount?.toString().orEmpty()) }
+    var target by rememberSaveable { mutableStateOf(goal?.targetAmount?.let { formatAmountInput(it.toString()) }.orEmpty()) }
+    var saved by rememberSaveable { mutableStateOf(goal?.currentAmount?.let { formatAmountInput(it.toString()) }.orEmpty()) }
     var date by rememberSaveable { mutableStateOf(goal?.targetDate?.let(::formatDateInput).orEmpty()) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val amount = parseRupiahInput(target)
@@ -358,7 +441,7 @@ private fun GoalEditor(
         onDismissRequest = onDismiss,
         title = { Text(if (goal == null) "Target baru" else "Ubah target") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Nama target") })
                 OutlinedTextField(target, { target = formatAmountInput(it) }, label = { Text("Target (IDR)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))

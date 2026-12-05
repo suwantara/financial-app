@@ -59,6 +59,12 @@ seragam dengan jeda, gerak hanya pada state tekan dan transisi layar.
 - Urutan form: judul, Nominal, pemilih tipe (bila tidak terkunci), lalu pindai struk/galeri/PDF. Nominal berada paling atas sehingga tetap terlihat saat keyboard terbuka.
 - Hasil: sheet bersih, tanpa tombol-tombol besar, dan field aktif tidak tertutup keyboard.
 
+## Target tabungan (revisi)
+
+- Daftar target menjadi blok datar: nama dengan persentase dan chevron, nominal terkumpul dari target, bar limau, sisa, serta tanggal target dengan saran setoran bulanan. Seluruh blok dapat diketuk untuk mengubah.
+- Aksi "Buat target" dipindah ke baris label bagian kanan; empty state memberi kalimat panduan.
+- Editor menampilkan nominal terformat (10.000.000), jarak field lebih lega, dan hapus tetap dengan konfirmasi.
+
 ## Palet
 
 Neutral dihangatkan ke arah hijau agar satu keluarga dengan limau, aksen
