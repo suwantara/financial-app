@@ -203,10 +203,10 @@ private fun DashboardActions(onAdd: (String) -> Unit, onWallet: () -> Unit) {
         DashboardAction("Masuk", Icons.Outlined.Add, FinanceColors.Income, Modifier.weight(1f)) {
             onAdd(TransactionType.INCOME)
         }
-        DashboardAction("Keluar", Icons.Outlined.Remove, FinanceColors.ExpenseMark, Modifier.weight(1f)) {
+        DashboardAction("Keluar", Icons.Outlined.Remove, FinanceColors.Negative, Modifier.weight(1f)) {
             onAdd(TransactionType.EXPENSE)
         }
-        DashboardAction("Transfer", Icons.Outlined.SwapHoriz, FinanceColors.TransferMark, Modifier.weight(1f)) {
+        DashboardAction("Transfer", Icons.Outlined.SwapHoriz, FinanceColors.Lavender, Modifier.weight(1f)) {
             onAdd(TransactionType.TRANSFER)
         }
         DashboardAction("Dompet", Icons.Outlined.AccountBalanceWallet, FinanceColors.Muted, Modifier.weight(1f), onWallet)

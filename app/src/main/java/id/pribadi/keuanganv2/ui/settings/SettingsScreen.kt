@@ -176,6 +176,7 @@ fun SettingsScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
+                .padding(vertical = 14.dp)
                 .clickable {
                     scope.launch {
                         updateMessage = "Memeriksa update..."

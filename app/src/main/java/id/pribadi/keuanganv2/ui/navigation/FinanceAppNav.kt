@@ -653,7 +653,7 @@ fun FinanceApp(
             }
         }
         ModalBottomSheet(onDismissRequest = { if (!busy) close() }) {
-            Box(Modifier.fillMaxSize().imePadding()) {
+            Box(Modifier.fillMaxWidth()) {
                 TransactionFormScreen(null, null, close, form)
             }
         }

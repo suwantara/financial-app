@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.pribadi.keuanganv2.ui.components.SettingsSubHeader
 import id.pribadi.keuanganv2.ui.theme.FinanceColors
 
 @Composable
@@ -51,27 +52,19 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit = {}) {
     var restorePassphrase by remember { mutableStateOf("") }
     var showRestoreDialog by remember { mutableStateOf(false) }
 
-    // Tidak memakai verticalScroll sendiri: layar ini tertanam di Pengaturan
-    // yang sudah scrollable: nested scroll sama arah = crash constraint.
     Column(
         modifier = Modifier
-            .padding(20.dp),
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = "Cadangan & pemulihan.",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                letterSpacing = (-0.3).sp,
-            )
-            Text(
-                text = "File cadangan terenkripsi mencakup transaksi, kategori, langganan, dan foto.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        SettingsSubHeader(title = "Cadangan & pemulihan", onBack = onBack)
+        Text(
+            text = "File cadangan terenkripsi mencakup transaksi, kategori, langganan, dan foto.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         BackupCard(title = "Buat cadangan") {
             Text(
@@ -187,7 +180,7 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit = {}) {
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = FinanceColors.Negative,
-                        contentColor = FinanceColors.OnAccentFill,
+                        contentColor = FinanceColors.OnNegative,
                     ),
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                 ) {

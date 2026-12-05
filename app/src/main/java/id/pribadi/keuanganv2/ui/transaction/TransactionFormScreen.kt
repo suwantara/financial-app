@@ -480,7 +480,7 @@ fun TransactionFormScreen(
                     },
                     enabled = !isBusy,
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(40.dp),
+                    modifier = Modifier.height(48.dp),
                 ) {
                     Text("Pilih foto", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }

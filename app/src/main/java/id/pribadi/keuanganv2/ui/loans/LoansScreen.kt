@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -247,7 +248,7 @@ private fun FilterChipSmall(
                 if (selected) FinanceColors.AccentSoft else MaterialTheme.colorScheme.surface,
                 RoundedCornerShape(12.dp),
             )
-            .padding(vertical = 8.dp),
+            .heightIn(min = 48.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -366,7 +367,7 @@ private fun LoanCard(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp),
+                        .heightIn(min = 48.dp),
                 ) {
                     Text("Lihat / ubah", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 }
@@ -381,7 +382,7 @@ private fun LoanCard(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .height(44.dp),
+                        .heightIn(min = 48.dp),
                 ) {
                     Text("Rekam cicilan", fontWeight = FontWeight.Bold)
                 }
@@ -390,7 +391,7 @@ private fun LoanCard(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(44.dp),
+                        .heightIn(min = 48.dp),
                 ) {
                     Text("Ubah", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 }

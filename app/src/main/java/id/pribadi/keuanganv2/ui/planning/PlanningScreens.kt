@@ -1,6 +1,8 @@
 package id.pribadi.keuanganv2.ui.planning
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -180,7 +182,7 @@ private fun BudgetSummary(limit: Long, spent: Long) {
         }
         val percent = percentOf(spent, limit)
         val color = when {
-            percent >= 100 -> FinanceColors.ExpenseMark
+            percent >= 100 -> FinanceColors.Negative
             percent >= 75 -> FinanceColors.Warning
             else -> MaterialTheme.colorScheme.primary
         }
@@ -195,7 +197,7 @@ private fun BudgetSummary(limit: Long, spent: Long) {
         Text(
             if (remaining < 0) "Melebihi ${formatRupiah(-remaining)}" else "Sisa ${formatRupiah(remaining)}",
             style = MaterialTheme.typography.labelMedium,
-            color = if (remaining < 0) FinanceColors.ExpenseMark else FinanceColors.Muted,
+            color = if (remaining < 0) FinanceColors.Negative else FinanceColors.Muted,
         )
     }
 }
@@ -224,7 +226,7 @@ private fun BudgetRow(name: String, budget: BudgetProgress?, onClick: () -> Unit
         if (budget != null) {
             val percent = percentOf(budget.spent, budget.available)
             val color = when {
-                percent >= 100 -> FinanceColors.ExpenseMark
+                percent >= 100 -> FinanceColors.Negative
                 percent >= 75 -> FinanceColors.Warning
                 else -> MaterialTheme.colorScheme.primary
             }
@@ -241,7 +243,7 @@ private fun BudgetRow(name: String, budget: BudgetProgress?, onClick: () -> Unit
             Text(
                 (if (remaining < 0) "Melebihi ${formatRupiah(-remaining)}" else "Sisa ${formatRupiah(remaining)}") + carry,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (remaining < 0) FinanceColors.ExpenseMark else FinanceColors.Muted,
+                color = if (remaining < 0) FinanceColors.Negative else FinanceColors.Muted,
             )
         }
     }
@@ -455,7 +457,7 @@ private fun GoalEditor(
     )
 
     val amount = parseRupiahInput(target)
-    val current = if (saved.isBlank()) 0L else parseRupiahInput(saved)
+    val current = if (saved.isBlank() || saved.filter(Char::isDigit) == "0") 0L else parseRupiahInput(saved)
     val targetDate = parseDateInput(date)
     val valid = name.isNotBlank() && amount != null && amount > 0 && current != null &&
         (date.isBlank() || targetDate != null)
@@ -477,7 +479,10 @@ private fun GoalEditor(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },

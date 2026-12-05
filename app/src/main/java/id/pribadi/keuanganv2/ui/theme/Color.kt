@@ -38,6 +38,7 @@ internal class FinancePalette(
     val BalanceInk: Color,
     val BalanceMuted: Color,
     val BalanceChip: Color,
+    val SpendingChart: List<Color>,
 )
 
 /**
@@ -80,6 +81,10 @@ internal val LightPalette = FinancePalette(
     BalanceInk = Color(0xFF15190E),
     BalanceMuted = Color(0xFF303A23),
     BalanceChip = Color(0xFFDCEFBC),
+    SpendingChart = listOf(
+        Color(0xFF4A6100), Color(0xFF6F8F00), Color(0xFFA2C845),
+        Color(0xFF6F7466), Color(0xFF8E9385), Color(0xFFB9BDB0),
+    ),
 )
 
 /** Mode gelap: palet Kendali saat ini, tidak berubah dari rilis 0.15.0. */
@@ -117,6 +122,10 @@ internal val DarkPalette = FinancePalette(
     BalanceInk = Color(0xFF15190E),
     BalanceMuted = Color(0xFF303A23),
     BalanceChip = Color(0xFF35451F),
+    SpendingChart = listOf(
+        Color(0xFF5C7400), Color(0xFF8DAA00), Color(0xFFB9F55A),
+        Color(0xFF7D8274), Color(0xFFA4A99B), Color(0xFFD1D4CC),
+    ),
 )
 
 internal val LocalFinancePalette = staticCompositionLocalOf { LightPalette }
@@ -155,11 +164,6 @@ object FinanceColors {
     val BalanceInk: Color @Composable get() = LocalFinancePalette.current.BalanceInk
     val BalanceMuted: Color @Composable get() = LocalFinancePalette.current.BalanceMuted
     val BalanceChip: Color @Composable get() = LocalFinancePalette.current.BalanceChip
-
-    /** Warna seri grafik belanja, dalam keluarga limau dan netral. */
-    val SpendingChart = listOf(
-        Color(0xFF5C7400), Color(0xFF8DAA00), Color(0xFFB9F55A),
-        Color(0xFF7D8274), Color(0xFFA4A99B), Color(0xFFD1D4CC),
-    )
+    val SpendingChart: List<Color> @Composable get() = LocalFinancePalette.current.SpendingChart
     val Scrim = Color(0x990F172A)
 }

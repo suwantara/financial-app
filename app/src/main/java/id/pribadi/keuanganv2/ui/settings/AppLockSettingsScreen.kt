@@ -58,7 +58,7 @@ fun AppLockSettingsScreen(onBack: () -> Unit) {
         SettingsSubHeader(title = "Kunci aplikasi", onBack = onBack)
 
         Text(
-            text = "Saat aktif, app terkunci setiap kali ditutup dan membuka dengan sidik jari atau kunci layar perangkat.",
+            text = "Saat aktif, aplikasi terkunci setiap kali ditutup dan dibuka dengan sidik jari atau kunci layar perangkat.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -76,20 +76,30 @@ fun AppLockSettingsScreen(onBack: () -> Unit) {
             )
             Switch(
                 checked = enabled,
+                enabled = supported,
                 onCheckedChange = { on ->
                     prefs?.edit()?.putBoolean("app_lock_enabled", on)?.apply()
                     enabled = on
-                    note = if (on) "Kunci aktif. Berlaku saat app dibuka berikutnya." else "Kunci dinonaktifkan."
+                    note = if (on) "Kunci aktif. Berlaku saat aplikasi dibuka berikutnya." else "Kunci dinonaktifkan."
                 },
             )
         }
 
-        if (enabled) {
+        if (!supported) {
+            Text(
+                text = "Kunci layar perangkat belum diatur. Siapkan PIN, pola, atau sidik jari di Pengaturan Android untuk memakai fitur ini.",
+                style = MaterialTheme.typography.bodySmall,
+                color = FinanceColors.Warning,
+            )
+        } else if (enabled) {
             Text(
                 text = "Butuh kunci layar perangkat (PIN/pola/sidik jari) agar berfungsi.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        note?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

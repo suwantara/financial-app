@@ -141,12 +141,12 @@ fun DueSubscriptionsSection(
                     onClick = { onPay(subscription.id) },
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = FinanceColors.AccentSoft,
-                        contentColor = FinanceColors.Accent,
+                        containerColor = FinanceColors.AccentFill,
+                        contentColor = FinanceColors.OnAccentFill,
                     ),
                     modifier = Modifier.height(48.dp),
                 ) {
-                    Text("Bayar", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold)
+                    Text("Bayar", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.size(4.dp))
                     Icon(
                         imageVector = Icons.Filled.KeyboardArrowRight,
