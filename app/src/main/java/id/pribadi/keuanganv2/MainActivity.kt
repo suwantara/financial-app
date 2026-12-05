@@ -72,6 +72,10 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Bar bawah aplikasi menggambar sampai tepi; cegah scrim sistem.
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            window.isNavigationBarContrastEnforced = false
+        }
         receiveIntent(intent)
         lockEnabled = prefs.getBoolean("app_lock_enabled", false)
         darkThemeOverride = if (prefs.contains("dark_theme")) prefs.getBoolean("dark_theme", false) else null
