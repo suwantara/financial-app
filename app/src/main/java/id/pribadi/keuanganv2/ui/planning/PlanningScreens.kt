@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -434,41 +437,140 @@ private fun GoalEditor(
     var saved by rememberSaveable { mutableStateOf(goal?.currentAmount?.let { formatAmountInput(it.toString()) }.orEmpty()) }
     var date by rememberSaveable { mutableStateOf(goal?.targetDate?.let(::formatDateInput).orEmpty()) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+
+    val (targetField, onTargetFieldChange) = rememberMaskedField(
+        value = target,
+        onValueChange = { target = it },
+        mask = ::formatAmountInput,
+    )
+    val (savedField, onSavedFieldChange) = rememberMaskedField(
+        value = saved,
+        onValueChange = { saved = it },
+        mask = ::formatAmountInput,
+    )
+    val (dateField, onDateFieldChange) = rememberMaskedField(
+        value = date,
+        onValueChange = { date = it },
+        mask = ::formatDateTyping,
+    )
+
     val amount = parseRupiahInput(target)
-    val current = if (saved.isBlank()) 0L else saved.replace(".", "").toLongOrNull()
+    val current = if (saved.isBlank()) 0L else parseRupiahInput(saved)
     val targetDate = parseDateInput(date)
+    val valid = name.isNotBlank() && amount != null && amount > 0 && current != null &&
+        (date.isBlank() || targetDate != null)
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (goal == null) "Target baru" else "Ubah target") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Nama target") })
-                OutlinedTextField(target, { target = formatAmountInput(it) }, label = { Text("Target (IDR)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                OutlinedTextField(saved, { saved = formatAmountInput(it) }, label = { Text("Sudah terkumpul (IDR)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                val (dateField, onDateFieldChange) = rememberMaskedField(
-                    value = date,
-                    onValueChange = { date = it },
-                    mask = ::formatDateTyping,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    if (goal == null) "Target baru" else "Ubah target",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
                 )
-                OutlinedTextField(dateField, onDateFieldChange, label = { Text("Target tanggal (DD/MM/YYYY)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                Text(
+                    if (goal == null) "Tentukan tujuan dan tanggalnya." else goal.name,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FinanceColors.Muted,
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nama target") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = targetField,
+                    onValueChange = onTargetFieldChange,
+                    label = { Text("Target (IDR)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = savedField,
+                    onValueChange = onSavedFieldChange,
+                    label = { Text("Sudah terkumpul (IDR)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (amount != null && amount > 0) {
+                    val filled = (current ?: 0L).coerceIn(0, amount)
+                    val percent = percentOf(filled, amount)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "${formatRupiah(filled)} dari ${formatRupiah(amount)}",
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = FinanceColors.Muted,
+                            )
+                            Text(
+                                "$percent%",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = FinanceColors.Ink,
+                            )
+                        }
+                        Box(Modifier.fillMaxWidth().height(6.dp).background(FinanceColors.SurfaceRaised, CircleShape)) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth(percent.coerceIn(0, 100).toFloat() / 100f)
+                                    .height(6.dp)
+                                    .background(FinanceColors.Accent, CircleShape),
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = dateField,
+                    onValueChange = onDateFieldChange,
+                    label = { Text("Target tanggal (DD/MM/YYYY)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = name.isNotBlank() && amount != null && current != null && (date.isBlank() || targetDate != null),
+            Button(
                 onClick = {
                     if (amount != null && current != null) {
-                        onSave(SavingsGoalEntity(goal?.id ?: createId("goal"), name.trim(), amount, current, targetDate))
+                        onSave(
+                            SavingsGoalEntity(
+                                goal?.id ?: createId("goal"),
+                                name.trim(),
+                                amount,
+                                current,
+                                targetDate,
+                            ),
+                        )
                     }
                 },
-            ) { Text("Simpan") }
+                enabled = valid,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = FinanceColors.Accent,
+                    contentColor = FinanceColors.OnAccent,
+                ),
+            ) { Text("Simpan", fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
-            if (goal == null) TextButton(onClick = onDismiss) { Text("Batal") }
-            else TextButton(onClick = { confirmDelete = true }) { Text("Hapus") }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (goal != null) {
+                    TextButton(onClick = { confirmDelete = true }) {
+                        Text("Hapus", color = FinanceColors.Negative)
+                    }
+                }
+                TextButton(onClick = onDismiss) { Text("Batal") }
+            }
         },
     )
     if (confirmDelete && goal != null) {

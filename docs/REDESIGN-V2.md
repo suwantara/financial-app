@@ -65,6 +65,13 @@ seragam dengan jeda, gerak hanya pada state tekan dan transisi layar.
 - Aksi "Buat target" dipindah ke baris label bagian kanan; empty state memberi kalimat panduan.
 - Editor menampilkan nominal terformat (10.000.000), jarak field lebih lega, dan hapus tetap dengan konfirmasi.
 
+## Editor target (revisi)
+
+- Dialog memakai judul "Ubah target"/"Target baru" dengan subjudul nama target.
+- Nominal target dan terkumpul memakai field ber-mask (format ribuan, kursor aman).
+- Pratinjau langsung di bawah field: "Rp X dari Rp Y", persentase, dan bar tipis.
+- Tombol berjenjang: Hapus (koral) di kiri, Batal netral, Simpan limau terisi di kanan; hapus tetap memakai konfirmasi.
+
 ## Palet
 
 Neutral dihangatkan ke arah hijau agar satu keluarga dengan limau, aksen
